@@ -1,0 +1,8 @@
+-c constraints.txt
+beautifulsoup4==4.15.0
+duckdb==2.0.1
+lxml==6.2.1
+pandas==2.3.3
+python-dotenv==1.2.4
+requests==2.34.2
+tqdm==4.70.2

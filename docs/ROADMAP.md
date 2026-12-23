@@ -1,0 +1,12 @@
+# Roadmap
+- [x] Phase 0 · Project Initialization — Set up the local repository and test pipeline startup
+- [ ] Phase 1 · Data Source Exploration — Map fields, licenses and units
+- [ ] Phase 2 · Web Scraping and Geocoding — Resolve ambiguous city names
+- [ ] Phase 3 · Weather Data Ingestion — Capture current and historical snapshots
+- [ ] Phase 4 · Data Cleaning and Validation — Verify keys, units and local dates
+- [ ] Phase 5 · DuckDB and SQL Analytics — Test repeat loads and seasonal queries
+- [ ] Phase 6 · JSON Export and Data Contracts — Validate versioned exports
+- [ ] Phase 7 · Interactive 3D Globe — Link selectable locations to records
+- [ ] Phase 8 · Christmas Visual Design and Animation — Test motion preferences
+- [ ] Phase 9 · Historical Time Machine and Analytics — Compare years with coverage labels
+- [ ] Phase 10 · Automation, Testing and Deployment — Verify quotas, test failures and publish

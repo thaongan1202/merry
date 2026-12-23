@@ -1,0 +1,1 @@
+-- Phase 5: Document valid observation counts alongside seasonal comparisons.

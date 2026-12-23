@@ -1,0 +1,9 @@
+name: Weather status
+on: workflow_dispatch
+permissions: {}
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      # Future work: validate fresh observations before publishing static files.
+      - run: echo "Weather automation pending implementation."
