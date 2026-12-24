@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-24T01:25:00Z",
+  "generated_at": "2026-12-24T03:01:17Z",
   "last_successful_update": "2026-12-24T01:15:00Z",
   "historical_year_range": {
     "start": 2016,
@@ -80,8 +80,8 @@
     "current_cities_covered": 245,
     "current_coverage_pct": 100.0,
     "historical_expected_rows": 2450,
-    "historical_actual_rows": 530,
-    "historical_coverage_pct": 21.63,
+    "historical_actual_rows": 2450,
+    "historical_coverage_pct": 100.0,
     "forecast_status": "available",
     "forecast_target_date": "2026-12-25",
     "forecast_cities_covered": 245

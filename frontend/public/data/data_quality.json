@@ -1,8 +1,8 @@
 {
-  "executed_at": "2026-12-24T01:24:58Z",
+  "executed_at": "2026-12-24T03:01:13Z",
   "status": "passed",
-  "rows_received": 1265,
-  "rows_accepted": 1265,
+  "rows_received": 3185,
+  "rows_accepted": 3185,
   "rows_rejected": 0,
   "duplicate_counts": {
     "cities": 0,
@@ -18,8 +18,8 @@
     "current_cities_covered": 245,
     "current_coverage_pct": 100.0,
     "historical_expected_rows": 2450,
-    "historical_actual_rows": 530,
-    "historical_coverage_pct": 21.63,
+    "historical_actual_rows": 2450,
+    "historical_coverage_pct": 100.0,
     "forecast_status": "available",
     "forecast_target_date": "2026-12-25",
     "forecast_cities_covered": 245,
@@ -37,8 +37,8 @@
       "rejected": 0
     },
     "historical": {
-      "received": 530,
-      "accepted": 530,
+      "received": 2450,
+      "accepted": 2450,
       "rejected": 0
     },
     "forecast": {
@@ -47,11 +47,6 @@
       "rejected": 0
     }
   },
-  "warning_count": 1,
-  "warnings": [
-    {
-      "dataset": "historical",
-      "warning": "low_historical_coverage_21.63pct"
-    }
-  ]
+  "warning_count": 0,
+  "warnings": []
 }
