@@ -26,7 +26,9 @@ MerryMetrics balances **75% refined geospatial data visualization** with **25% w
 
 ## Snow-Globe & Atmosphere Enhancements
 
+- **Interactive 3D Snow Globe Pedestal (`snowGlobePedestal.ts`):** Opening hero encloses the living 3D Earth on a procedural candy-striped wooden pedestal with champagne-gold collars, frosted snow rim, brass nameplate, and swirling inner snow motes. Clicking the snow globe or CTA zooms smoothly inside and fades the pedestal away (re-accessible anytime via the Gift icon in bottom-right camera controls).
 - **Glass snow-globe dome (`SNOW_GLOBE_GLASS_FRAGMENT`):** Subtle crystal Fresnel rim, upper-left curved specular reflection, and soft lower-right twilight-rose bounce around the Earth (`R = 1.115`).
+- **Regional Christmas Diorama Scenes (`cityScenes.ts`, `CityScenePortal.tsx`):** 7 bespoke twilight miniature WebP scenes (`960×540`, ~71–104 KB each) matched to all 245 cities by country/continent/live climate (`arctic-nordic` enhances the snowy village with an animated mint-pearl CSS aurora ribbon). Embedded in `CityDetailsPanel` and expandable into a fullscreen interactive scene portal with real-weather particle overlays (`snow` / `rain` / `bokeh` / `stars`).
 - **Country labels (`countryLabels.ts`):** 2D overlay canvas rendering 176 Natural Earth country centroids with greedy collision culling and zero React rerenders per frame (toggleable in Settings).
 - **Curved starry timeline (`ArcTimeline.tsx`):** Quadratic Bézier progress curve (2016–2025) with glowing year dots and a 6-point snowflake active indicator.
 - **Audio selector (`audioService.ts`):** Supports user-supplied local MP3 playback (`Last Christmas (Local MP3)`) with graceful fallback to the built-in procedural Winter Celesta ambient soundscape.

@@ -26,7 +26,9 @@ Every runtime asset, dataset, font, and library used by MerryMetrics is free-tie
 | Asset | Source | License | Usage |
 |---|---|---|---|
 | Ambient Christmas Soundscape | Original procedural Web Audio API (`frontend/src/services/audioService.ts`) | Project original | Optional muted-by-default ambient pad & celesta |
-| 3D Shaders & Particle Systems | Original GLSL (`frontend/src/three/shaders.ts`) | Project original | Earth surface, land lights, dotted rim shell, Fresnel halo, arcs, stars |
+| 3D Shaders & Particle Systems | Original GLSL (`frontend/src/three/shaders.ts`) | Project original | Earth surface, land lights, dotted rim shell, Fresnel halo, snow-globe glass dome, arcs, stars |
+| 3D Snow Globe Pedestal | Original procedural Three.js + Canvas (`frontend/src/three/snowGlobePedestal.ts`) | Project original | Candy-striped wooden base, brass rings, snow cushion, plaque, inner snow motes |
+| Regional Christmas Dioramas | Original AI-generated miniature scenes (`frontend/public/scenes/scene-*.webp`, 7 unique WebP assets, ~71–104 KB each) | Project original | Illustrative climate-matched city backdrops (`arctic-nordic` reuses `scene-north-america.webp` with an animated CSS aurora ribbon) |
 | Decorative Snowfall | Original 2D Canvas (`SnowOverlay.tsx`) | Project original | 3-layer drifting ambient snow |
 
 ## Excluded Private References
