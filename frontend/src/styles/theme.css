@@ -1,0 +1,74 @@
+/*
+ * MerryMetrics Official Design Tokens — "A Christmas Written in Lights"
+ * Dark luxury ruby-and-champagne palette over deep cosmic space.
+ * Typography: Cormorant Garamond (display) & Manrope (interface, tabular nums).
+ */
+
+:root {
+  /* Official Palette */
+  --space-black: #030308;
+  --cosmic-navy: #070914;
+  --ocean-dark: #14060d;
+  --deep-burgundy: #280812;
+  --land-dark: #510b1c;
+  --ruby-primary: #c91836;
+  --ruby-light: #ff3855;
+  --atmosphere-red: #ff4567;
+  --champagne: #f6cf83;
+  --champagne-light: #ffe4ac;
+  --warm-ivory: #fff1d6;
+  --snow-white: #f1f5ff;
+  --text-primary: #fff8eb;
+  --text-secondary: #b8b1bf;
+  --glass-background: #10101a;
+
+  /* Semantic Aliases */
+  --mm-bg: var(--space-black);
+  --mm-surface: rgba(16, 16, 26, 0.72);
+  --mm-surface-solid: #0f0f19;
+  --mm-surface-elevated: rgba(24, 18, 30, 0.78);
+  --mm-surface-muted: rgba(12, 10, 18, 0.65);
+  --mm-border: rgba(246, 207, 131, 0.14);
+  --mm-border-subtle: rgba(255, 241, 214, 0.08);
+  --mm-border-strong: rgba(246, 207, 131, 0.34);
+
+  --mm-text: var(--text-primary);
+  --mm-text-muted: var(--text-secondary);
+  --mm-text-subtle: rgba(184, 177, 191, 0.66);
+
+  --mm-accent: var(--champagne);
+  --mm-accent-hover: var(--champagne-light);
+  --mm-accent-soft: rgba(246, 207, 131, 0.12);
+  --mm-ruby: var(--ruby-primary);
+  --mm-ruby-soft: rgba(201, 24, 54, 0.18);
+  --mm-success: #7ae5b2;
+  --mm-warning: var(--champagne);
+  --mm-danger: var(--ruby-light);
+  --mm-snow: var(--snow-white);
+
+  /* Typography */
+  --mm-font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --mm-font-sans:
+    "Manrope", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --mm-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Spacing (4px / 8px system) */
+  --mm-radius-sm: 10px;
+  --mm-radius-md: 14px;
+  --mm-radius-lg: 18px;
+  --mm-radius-xl: 20px;
+
+  /* Motion */
+  --mm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mm-transition-fast: 160ms var(--mm-ease);
+  --mm-transition-base: 280ms var(--mm-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mm-transition-fast: 0ms;
+    --mm-transition-base: 0ms;
+  }
+}
