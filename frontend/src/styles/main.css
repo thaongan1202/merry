@@ -309,8 +309,103 @@
   animation: mm-fade-up 360ms var(--mm-ease) both;
 }
 
+@keyframes mm-scene-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mm-scene-zoom-in {
+  animation: mm-scene-zoom-in 380ms var(--mm-ease) both;
+}
+
+@keyframes mm-scene-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.mm-scene-kenburns {
+  animation: mm-scene-kenburns 24s ease-in-out infinite;
+}
+
+@keyframes mm-scene-snow-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(18px, 860px, 0);
+  }
+}
+
+.mm-scene-snow {
+  animation: mm-scene-snow-fall linear infinite;
+}
+
+@keyframes mm-scene-rain-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(12deg);
+  }
+  100% {
+    transform: translate3d(-55px, 860px, 0) rotate(12deg);
+  }
+}
+
+.mm-scene-rain {
+  animation: mm-scene-rain-fall linear infinite;
+}
+
+@keyframes mm-scene-twinkle {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.92;
+  }
+}
+
+.mm-scene-twinkle {
+  animation: mm-scene-twinkle ease-in-out infinite;
+}
+
+@keyframes mm-aurora-sway {
+  0%,
+  100% {
+    transform: translateX(-4%) skewX(-4deg);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translateX(4%) skewX(4deg);
+    opacity: 0.88;
+  }
+}
+
+.mm-aurora-ribbon {
+  animation: mm-aurora-sway 12s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mm-fade-up {
+  .mm-fade-up,
+  .mm-scene-zoom-in,
+  .mm-scene-kenburns,
+  .mm-scene-snow,
+  .mm-scene-rain,
+  .mm-scene-twinkle,
+  .mm-aurora-ribbon {
     animation: none;
   }
 }

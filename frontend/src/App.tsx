@@ -2,6 +2,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudSnow,
+  Gift,
   Minus,
   Pause,
   Play,
@@ -19,7 +20,6 @@ import {
   useRef,
   useState,
 } from "react";
-import IntroSequence from "./components/effects/IntroSequence";
 import SnowOverlay from "./components/effects/SnowOverlay";
 import EarthGlobe, {
   type EarthGlobeHandle,
@@ -28,14 +28,15 @@ import FloatingNav from "./components/layout/FloatingNav";
 import ArcTimeline from "./components/time-machine/ArcTimeline";
 import SettingsPopover from "./components/ui/SettingsPopover";
 import CityDetailsPanel from "./components/weather/CityDetailsPanel";
+import { FullscreenCityScene } from "./components/weather/CityScenePortal";
 import CitySearchModal from "./components/weather/CitySearchModal";
+import { resolveCityScene } from "./config/cityScenes";
 import {
   ANOMALY_SCALE,
   CELEBRATION_VISUAL,
   detectDefaultQuality,
   GLOBE_VISUAL,
   HISTORICAL_YEARS_FALLBACK,
-  INTRO_VISUAL,
   MARKER_VISUAL,
   PALETTE,
   PLAYBACK_SPEEDS,
@@ -127,15 +128,11 @@ export default function App() {
     () => loadAudioPref().volume,
   );
 
-  // Intro (plays once per session)
-  const [showIntro, setShowIntro] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return window.sessionStorage.getItem(INTRO_VISUAL.sessionKey) !== "1";
-    } catch {
-      return false;
-    }
-  });
+  // Opening interactive 3D Snow Globe hero state (click globe to zoom inside!)
+  const [isSnowGlobeHero, setIsSnowGlobeHero] = useState(true);
+  const [expandedSceneCityId, setExpandedSceneCityId] = useState<string | null>(
+    null,
+  );
 
   // Celebration engine state
   const seenCelebrationsRef = useRef<Set<string> | null>(null);
@@ -418,6 +415,8 @@ export default function App() {
 
   const handleNavigate = useCallback(
     (next: AppRoute) => {
+      setIsSnowGlobeHero(false);
+      setExpandedSceneCityId(null);
       setRoute(next);
       setSettingsOpen(false);
       if (next === "compare" && dataset) {
@@ -495,18 +494,39 @@ export default function App() {
     );
   }, [dataset, selectedCityId]);
 
-  const handleIntroComplete = useCallback(() => {
-    setShowIntro(false);
-    try {
-      window.sessionStorage.setItem(INTRO_VISUAL.sessionKey, "1");
-    } catch {
-      // Ignore storage error
-    }
+  const handleEnterSnowGlobe = useCallback(() => {
+    setIsSnowGlobeHero(false);
   }, []);
 
-  const handleRevealChange = useCallback((p: number) => {
-    globeRef.current?.setReveal(p);
+  const handleReturnToSnowGlobe = useCallback(() => {
+    setExpandedSceneCityId(null);
+    setSelectedCityId(null);
+    setSettingsOpen(false);
+    setRoute("explore");
+    setIsSnowGlobeHero(true);
   }, []);
+
+  const handleStepSceneCity = useCallback(
+    (delta: 1 | -1) => {
+      if (!dataset || dataset.cities.length === 0) return;
+      const idx = dataset.cities.findIndex(
+        (c) => c.city_id === expandedSceneCityId,
+      );
+      const nextIdx =
+        idx < 0
+          ? 0
+          : (idx + delta + dataset.cities.length) % dataset.cities.length;
+      const nextCity = dataset.cities[nextIdx];
+      setSelectedCityId(nextCity.city_id);
+      setExpandedSceneCityId(nextCity.city_id);
+      globeRef.current?.focusLatLng(
+        nextCity.latitude,
+        nextCity.longitude,
+        GLOBE_VISUAL.cameraFocusDistance,
+      );
+    },
+    [dataset, expandedSceneCityId],
+  );
 
   // Global stats for restrained bottom-left strip
   const globalStats = useMemo(() => {
@@ -526,6 +546,8 @@ export default function App() {
 
   const selectedCity =
     dataset?.cities.find((c) => c.city_id === selectedCityId) ?? null;
+  const expandedSceneCity =
+    dataset?.cities.find((c) => c.city_id === expandedSceneCityId) ?? null;
 
   // Time Machine summary for active year
   const tmSummary = useMemo(() => {
@@ -563,10 +585,12 @@ export default function App() {
           showShootingStars={showShootingStars && route !== "analytics"}
           showSantaRoute={showSantaRoute}
           showCountryLabels={showCountryLabels && route !== "analytics"}
-          revealInitially={showIntro}
-          onSelectCity={(cid) =>
-            handleSelectCity(cid, route !== "time-machine")
-          }
+          snowGlobeHero={isSnowGlobeHero}
+          onSelectCity={(cid) => {
+            setIsSnowGlobeHero(false);
+            handleSelectCity(cid, route !== "time-machine");
+          }}
+          onEnterSnowGlobe={handleEnterSnowGlobe}
           onFpsSample={setFps}
         />
       )}
@@ -579,8 +603,8 @@ export default function App() {
         subtle={route === "analytics"}
       />
 
-      {/* Minimal floating top & mobile navigation (revealed after intro) */}
-      {!showIntro && (
+      {/* Minimal floating top & mobile navigation (hidden during Snow Globe hero) */}
+      {!loading && !error && dataset && !isSnowGlobeHero && (
         <FloatingNav
           activeRoute={route}
           onNavigate={handleNavigate}
@@ -618,13 +642,36 @@ export default function App() {
         </div>
       )}
 
-      {/* Cinematic brief intro (once per session, skippable) */}
-      {!loading && !error && dataset && showIntro && (
-        <IntroSequence
-          onRevealChange={handleRevealChange}
-          onComplete={handleIntroComplete}
-          reducedMotion={reducedMotion}
-        />
+      {/* Interactive 3D Snow Globe Hero overlay (click the glass globe to step inside!) */}
+      {!loading && !error && dataset && isSnowGlobeHero && (
+        <div
+          role="region"
+          aria-label="MerryMetrics interactive snow globe entrance"
+          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-between py-6 px-4 sm:py-8"
+        >
+          <div className="text-center mm-fade-up">
+            <h1 className="font-display text-4xl font-semibold tracking-[0.04em] text-[var(--warm-ivory)] drop-shadow-[0_2px_18px_rgba(12,10,28,0.8)] sm:text-6xl">
+              MerryMetrics
+            </h1>
+            <p className="mt-1.5 text-[11px] uppercase tracking-[0.28em] text-[var(--champagne-light)]/90 sm:text-xs">
+              Explore Christmas Through Data
+            </p>
+          </div>
+
+          <div className="pointer-events-auto flex flex-col items-center gap-2.5 mm-fade-up">
+            <button
+              type="button"
+              onClick={handleEnterSnowGlobe}
+              className="mm-btn mm-btn-gold !px-6 !py-2.5 text-sm shadow-[0_12px_34px_rgba(10,8,24,0.55)] backdrop-blur-xl"
+            >
+              <Sparkles className="h-4 w-4 text-[var(--champagne-light)]" />
+              Click snow globe to explore
+            </button>
+            <span className="text-[10px] tracking-wide text-[var(--text-secondary)]/85 drop-shadow-[0_1px_6px_rgba(12,10,28,0.9)]">
+              245 cities · Tap the glass globe or press to zoom in
+            </span>
+          </div>
+        </div>
       )}
 
       {/* Celebration Toast Notification */}
@@ -644,89 +691,79 @@ export default function App() {
         </div>
       )}
 
-      {/* EXPLORE MODE overlays (hidden during opening intro) */}
-      {!loading && !error && dataset && !showIntro && route === "explore" && (
-        <>
-          {/* Restrained bottom-left stats strip */}
-          {globalStats && (
-            <div className="mm-glass-soft fixed bottom-20 left-4 z-20 hidden sm:flex items-center gap-5 px-4 py-2.5 text-xs md:bottom-6 md:left-6">
-              <div>
-                <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-                  Cities
+      {/* EXPLORE MODE overlays (hidden during Snow Globe hero) */}
+      {!loading &&
+        !error &&
+        dataset &&
+        !isSnowGlobeHero &&
+        route === "explore" && (
+          <>
+            {/* Restrained bottom-left stats strip */}
+            {globalStats && (
+              <div className="mm-glass-soft fixed bottom-20 left-4 z-20 hidden sm:flex items-center gap-5 px-4 py-2.5 text-xs md:bottom-6 md:left-6">
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                    Cities
+                  </div>
+                  <div className="tabular-nums font-semibold text-[var(--warm-ivory)]">
+                    {globalStats.tracked}
+                  </div>
                 </div>
-                <div className="tabular-nums font-semibold text-[var(--warm-ivory)]">
-                  {globalStats.tracked}
+                <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                    Snowing
+                  </div>
+                  <div className="tabular-nums font-semibold text-[var(--snow-white)]">
+                    {globalStats.snowing}
+                  </div>
+                </div>
+                <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                    Dec 25 Now
+                  </div>
+                  <div className="tabular-nums font-semibold text-[var(--champagne-light)]">
+                    {globalStats.celebrating}
+                  </div>
+                </div>
+                <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
+                    Tracked Avg
+                  </div>
+                  <div className="tabular-nums font-semibold text-[var(--warm-ivory)]">
+                    {formatTemp(globalStats.avgTemp)}
+                  </div>
                 </div>
               </div>
-              <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
-              <div>
-                <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-                  Snowing
-                </div>
-                <div className="tabular-nums font-semibold text-[var(--snow-white)]">
-                  {globalStats.snowing}
-                </div>
-              </div>
-              <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
-              <div>
-                <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-                  Dec 25 Now
-                </div>
-                <div className="tabular-nums font-semibold text-[var(--champagne-light)]">
-                  {globalStats.celebrating}
-                </div>
-              </div>
-              <div className="h-6 w-px bg-[rgba(255,241,214,0.1)]" />
-              <div>
-                <div className="text-[9px] uppercase tracking-[0.16em] text-[var(--text-secondary)]">
-                  Tracked Avg
-                </div>
-                <div className="tabular-nums font-semibold text-[var(--warm-ivory)]">
-                  {formatTemp(globalStats.avgTemp)}
-                </div>
-              </div>
+            )}
+
+            {/* Subtle attribution / freshness line (desktop bottom center) */}
+            <div className="pointer-events-none fixed bottom-6 left-1/2 z-10 hidden -translate-x-1/2 xl:block text-[10px] tracking-wide text-[var(--text-secondary)]/85 drop-shadow-[0_1px_6px_rgba(14,12,30,0.92)]">
+              Updated{" "}
+              {formatUtcTimestamp(
+                dataset.metadata.data_freshness.latest_observed_at,
+              )}{" "}
+              · Open-Meteo (CC BY 4.0) · Natural Earth
             </div>
-          )}
 
-          {/* Subtle attribution / freshness line (desktop bottom center) */}
-          <div className="pointer-events-none fixed bottom-6 left-1/2 z-10 hidden -translate-x-1/2 xl:block text-[10px] tracking-wide text-[var(--text-secondary)]/85 drop-shadow-[0_1px_6px_rgba(14,12,30,0.92)]">
-            Updated{" "}
-            {formatUtcTimestamp(
-              dataset.metadata.data_freshness.latest_observed_at,
-            )}{" "}
-            · Open-Meteo (CC BY 4.0) · Natural Earth
-          </div>
-
-          {/* Regional 3D column legend if enabled */}
-          {regionalMetric !== "none" && (
-            <div className="mm-glass-soft fixed left-4 top-20 z-20 hidden sm:block px-3.5 py-2.5 text-[10px] text-[var(--text-secondary)] md:left-6">
-              <div className="uppercase tracking-[0.16em] text-[var(--champagne)] mb-1">
-                3D Columns:{" "}
-                {regionalMetric === "current_temp"
-                  ? "Current Temp (°C)"
-                  : regionalMetric === "historical_mean"
-                    ? "Hist. Dec 25 Mean (°C)"
-                    : regionalMetric === "historical_snowfall"
-                      ? "Snowfall Freq (%)"
-                      : "Forecast Anomaly (°C)"}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {regionalMetric === "forecast_anomaly"
-                  ? ANOMALY_SCALE.map((b) => (
-                      <span
-                        key={b.label}
-                        className="inline-flex items-center gap-1"
-                      >
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: b.color }}
-                        />
-                        {b.label}
-                      </span>
-                    ))
-                  : regionalMetric === "historical_snowfall"
-                    ? "Height proportional to % of valid Dec 25 dates with snowfall > 0 cm"
-                    : TEMPERATURE_SCALE.map((b) => (
+            {/* Regional 3D column legend if enabled */}
+            {regionalMetric !== "none" && (
+              <div className="mm-glass-soft fixed left-4 top-20 z-20 hidden sm:block px-3.5 py-2.5 text-[10px] text-[var(--text-secondary)] md:left-6">
+                <div className="uppercase tracking-[0.16em] text-[var(--champagne)] mb-1">
+                  3D Columns:{" "}
+                  {regionalMetric === "current_temp"
+                    ? "Current Temp (°C)"
+                    : regionalMetric === "historical_mean"
+                      ? "Hist. Dec 25 Mean (°C)"
+                      : regionalMetric === "historical_snowfall"
+                        ? "Snowfall Freq (%)"
+                        : "Forecast Anomaly (°C)"}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {regionalMetric === "forecast_anomaly"
+                    ? ANOMALY_SCALE.map((b) => (
                         <span
                           key={b.label}
                           className="inline-flex items-center gap-1"
@@ -737,34 +774,51 @@ export default function App() {
                           />
                           {b.label}
                         </span>
-                      ))}
+                      ))
+                    : regionalMetric === "historical_snowfall"
+                      ? "Height proportional to % of valid Dec 25 dates with snowfall > 0 cm"
+                      : TEMPERATURE_SCALE.map((b) => (
+                          <span
+                            key={b.label}
+                            className="inline-flex items-center gap-1"
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: b.color }}
+                            />
+                            {b.label}
+                          </span>
+                        ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* City details panel (when a city is selected) */}
-          {selectedCity && (
-            <CityDetailsPanel
-              city={selectedCity}
-              current={currentByCity.get(selectedCity.city_id) ?? null}
-              histStat={histStatByCity.get(selectedCity.city_id) ?? null}
-              forecast={forecastByCity.get(selectedCity.city_id) ?? null}
-              forecastStatus={dataset.forecast.status}
-              onCompare={(id) => {
-                setCompareA(id);
-                setCompareB(
-                  id === "fi_rovaniemi"
-                    ? "vn_ho_chi_minh_city"
-                    : "fi_rovaniemi",
-                );
-                handleNavigate("compare");
-              }}
-              onOpenHistory={() => handleNavigate("time-machine")}
-              onClose={() => setSelectedCityId(null)}
-            />
-          )}
-        </>
-      )}
+            {/* City details panel (when a city is selected) */}
+            {selectedCity && (
+              <CityDetailsPanel
+                city={selectedCity}
+                current={currentByCity.get(selectedCity.city_id) ?? null}
+                histStat={histStatByCity.get(selectedCity.city_id) ?? null}
+                forecast={forecastByCity.get(selectedCity.city_id) ?? null}
+                forecastStatus={dataset.forecast.status}
+                onCompare={(id) => {
+                  setCompareA(id);
+                  setCompareB(
+                    id === "fi_rovaniemi"
+                      ? "vn_ho_chi_minh_city"
+                      : "fi_rovaniemi",
+                  );
+                  handleNavigate("compare");
+                }}
+                onOpenHistory={() => handleNavigate("time-machine")}
+                onExpandScene={() =>
+                  setExpandedSceneCityId(selectedCity.city_id)
+                }
+                onClose={() => setSelectedCityId(null)}
+              />
+            )}
+          </>
+        )}
 
       {/* TIME MACHINE — curved starry arc timeline (inspired by snow-globe advent stories) */}
       {!loading && !error && dataset && route === "time-machine" && (
@@ -986,6 +1040,7 @@ export default function App() {
                 handleNavigate("compare");
               }}
               onOpenHistory={() => {}}
+              onExpandScene={() => setExpandedSceneCityId(selectedCity.city_id)}
               onClose={() => setSelectedCityId(null)}
             />
           )}
@@ -1025,53 +1080,94 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* Compact bottom-right camera controls (hidden during intro and Analytics) */}
-      {!loading && !error && dataset && !showIntro && route !== "analytics" && (
-        <div className="fixed bottom-20 right-4 z-20 hidden sm:flex flex-col gap-1.5 md:bottom-6 md:right-6">
-          <button
-            type="button"
-            onClick={() => globeRef.current?.zoomBy(-0.42)}
-            className="mm-icon-btn !h-9 !w-9"
-            aria-label="Zoom in"
-            title="Zoom in"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => globeRef.current?.zoomBy(0.42)}
-            className="mm-icon-btn !h-9 !w-9"
-            aria-label="Zoom out"
-            title="Zoom out"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => globeRef.current?.resetView()}
-            className="mm-icon-btn !h-9 !w-9"
-            aria-label="Reset globe view"
-            title="Reset globe view"
-          >
-            <RotateCcw className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setAutoRotate((v) => !v)}
-            className="mm-icon-btn !h-9 !w-9"
-            data-active={autoRotate}
-            aria-label={
-              autoRotate ? "Pause auto-rotation" : "Enable auto-rotation"
-            }
-            title={autoRotate ? "Pause rotation" : "Auto-rotate"}
-          >
-            {autoRotate ? (
-              <Pause className="h-3.5 w-3.5" />
-            ) : (
-              <Play className="h-3.5 w-3.5" />
-            )}
-          </button>
-        </div>
+      {/* Compact bottom-right camera controls (hidden during Snow Globe hero and Analytics) */}
+      {!loading &&
+        !error &&
+        dataset &&
+        !isSnowGlobeHero &&
+        route !== "analytics" && (
+          <div className="fixed bottom-20 right-4 z-20 hidden sm:flex flex-col gap-1.5 md:bottom-6 md:right-6">
+            <button
+              type="button"
+              onClick={handleReturnToSnowGlobe}
+              className="mm-icon-btn !h-9 !w-9"
+              aria-label="View snow globe pedestal"
+              title="Back to snow globe"
+            >
+              <Gift className="h-4 w-4 text-[var(--champagne-light)]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => globeRef.current?.zoomBy(-0.42)}
+              className="mm-icon-btn !h-9 !w-9"
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => globeRef.current?.zoomBy(0.42)}
+              className="mm-icon-btn !h-9 !w-9"
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => globeRef.current?.resetView()}
+              className="mm-icon-btn !h-9 !w-9"
+              aria-label="Reset globe view"
+              title="Reset globe view"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAutoRotate((v) => !v)}
+              className="mm-icon-btn !h-9 !w-9"
+              data-active={autoRotate}
+              aria-label={
+                autoRotate ? "Pause auto-rotation" : "Enable auto-rotation"
+              }
+              title={autoRotate ? "Pause rotation" : "Auto-rotate"}
+            >
+              {autoRotate ? (
+                <Pause className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        )}
+
+      {/* Fullscreen zoomed-in regional Christmas scene */}
+      {expandedSceneCity && (
+        <FullscreenCityScene
+          city={expandedSceneCity}
+          scene={resolveCityScene(
+            expandedSceneCity,
+            currentByCity.get(expandedSceneCity.city_id) ?? null,
+          )}
+          current={currentByCity.get(expandedSceneCity.city_id) ?? null}
+          histStat={histStatByCity.get(expandedSceneCity.city_id) ?? null}
+          onPrevCity={() => handleStepSceneCity(-1)}
+          onNextCity={() => handleStepSceneCity(1)}
+          onCompare={(id) => {
+            setExpandedSceneCityId(null);
+            setCompareA(id);
+            setCompareB(
+              id === "fi_rovaniemi" ? "vn_ho_chi_minh_city" : "fi_rovaniemi",
+            );
+            handleNavigate("compare");
+          }}
+          onOpenHistory={() => {
+            setExpandedSceneCityId(null);
+            handleNavigate("time-machine");
+          }}
+          onClose={() => setExpandedSceneCityId(null)}
+        />
       )}
 
       {/* Search modal */}

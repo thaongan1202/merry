@@ -7,6 +7,7 @@ import {
   Wind,
   X,
 } from "lucide-react";
+import { resolveCityScene } from "../../config/cityScenes";
 import { useClock } from "../../hooks/useClock";
 import type {
   ChristmasForecast,
@@ -27,6 +28,7 @@ import {
 } from "../../utils/formatters";
 import { downloadChristmasPostcard } from "../../utils/postcard";
 import WeatherIcon from "../icons/WeatherIcon";
+import { CitySceneWindow } from "./CityScenePortal";
 
 interface CityDetailsPanelProps {
   city: City | null;
@@ -38,6 +40,7 @@ interface CityDetailsPanelProps {
   historicalRow?: HistoricalWeather | null;
   onCompare: (cityId: string) => void;
   onOpenHistory: (cityId: string) => void;
+  onExpandScene?: () => void;
   onClose: () => void;
 }
 
@@ -55,11 +58,14 @@ export default function CityDetailsPanel({
   historicalRow = null,
   onCompare,
   onOpenHistory,
+  onExpandScene,
   onClose,
 }: CityDetailsPanelProps) {
   const nowMs = useClock(1000);
 
   if (!city) return null;
+
+  const scene = resolveCityScene(city, current);
 
   const countdown = calculateChristmasCountdown(city.timezone, nowMs);
   const forecastAnomaly =
@@ -124,6 +130,15 @@ export default function CityDetailsPanel({
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        {/* Climate-matched regional Christmas diorama preview (click to zoom fullscreen) */}
+        {onExpandScene && (
+          <CitySceneWindow
+            scene={scene}
+            cityName={city.city}
+            onExpand={onExpandScene}
+          />
+        )}
 
         {/* Hero weather readout — inspired by dark obsidian weather cards */}
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-[rgba(255,244,224,0.1)] bg-[rgba(255,244,224,0.05)] px-4 py-3.5">

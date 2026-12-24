@@ -17,6 +17,10 @@ import {
   slerpDirection,
 } from "./geoMath";
 import {
+  createSnowGlobePedestal,
+  type SnowGlobePedestalBundle,
+} from "./snowGlobePedestal";
+import {
   ARC_FRAGMENT,
   ARC_VERTEX,
   ATMOSPHERE_FRAGMENT,
@@ -95,6 +99,7 @@ interface ShootingStar {
 export interface EngineCallbacks {
   onSelectCity: (cityId: string) => void;
   onHoverCity: (info: HoveredMarkerScreen | null) => void;
+  onEnterSnowGlobe?: () => void;
   onFpsSample?: (fps: number) => void;
 }
 
@@ -127,6 +132,11 @@ export class ChristmasEarthEngine {
   private orbitalNodeMat: THREE.PointsMaterial;
   private orbitalLineMat: THREE.LineBasicMaterial;
   private columnMat: THREE.ShaderMaterial;
+  private pedestal: SnowGlobePedestalBundle;
+  private snowGlobeHero = false;
+  private pedestalOpacity = 0;
+  private lookAtY = 0;
+  private targetLookAtY = 0;
 
   private markerMeshes: THREE.Mesh[] = [];
   private markerSprites: THREE.Sprite[] = [];
@@ -192,6 +202,7 @@ export class ChristmasEarthEngine {
       reducedMotion: boolean;
       autoRotate?: boolean;
       revealInitially?: boolean;
+      snowGlobeHero?: boolean;
     },
   ) {
     this.container = container;
@@ -199,6 +210,10 @@ export class ChristmasEarthEngine {
     this.quality = options.quality;
     this.reducedMotion = options.reducedMotion;
     this.autoRotate = options.autoRotate ?? !options.reducedMotion;
+    this.snowGlobeHero = Boolean(options.snowGlobeHero);
+    this.pedestalOpacity = this.snowGlobeHero ? 1.0 : 0.0;
+    this.lookAtY = this.snowGlobeHero ? -0.28 : 0.0;
+    this.targetLookAtY = this.lookAtY;
     this.revealProgress =
       options.revealInitially && !options.reducedMotion ? 0.08 : 1.0;
     this.revealTarget = 1.0;
@@ -250,7 +265,9 @@ export class ChristmasEarthEngine {
 
     // Aspect-aware default framing so mobile portrait fits the full Earth cleanly
     const aspectScale = this.computeAspectScale(w / h);
-    this.camDistance = GLOBE_VISUAL.cameraDefaultDistance * aspectScale;
+    this.camDistance = this.snowGlobeHero
+      ? this.computeHeroDistance(w / h)
+      : GLOBE_VISUAL.cameraDefaultDistance * aspectScale;
     this.targetDistance = this.camDistance;
 
     // Default initial orientation overlooking Europe / Africa / Middle East / Asia corridor
@@ -262,7 +279,7 @@ export class ChristmasEarthEngine {
     );
     this.targetDir.copy(this.camDir);
     this.camera.position.copy(this.camDir).multiplyScalar(this.camDistance);
-    this.camera.lookAt(0, 0, 0);
+    this.camera.lookAt(0, this.lookAtY, 0);
 
     // Pre-generate silky radial starlight sprite texture (zero chunky donuts!)
     this.glowTexture = this.createGlowSpriteTexture();
@@ -454,6 +471,11 @@ export class ChristmasEarthEngine {
       },
     });
 
+    // 9. Handcrafted 3D Snow Globe pedestal + inner floating snow motes
+    this.pedestal = createSnowGlobePedestal(GLOBE_VISUAL.glassRadius);
+    this.pedestal.setOpacity(this.pedestalOpacity);
+    this.scene.add(this.pedestal.group);
+
     // Event bindings
     this.bindEvents();
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -500,7 +522,13 @@ export class ChristmasEarthEngine {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     ctx.clearRect(0, 0, w, h);
-    if (!this.showCountryLabels || this.revealProgress < 0.72) return;
+    if (
+      !this.showCountryLabels ||
+      this.revealProgress < 0.72 ||
+      this.snowGlobeHero ||
+      this.pedestalOpacity > 0.35
+    )
+      return;
 
     const fadeReveal = Math.min(1, (this.revealProgress - 0.72) / 0.28);
     const fontSize = zoomNorm > 0.5 ? 10.5 : 9.5;
@@ -635,6 +663,59 @@ export class ChristmasEarthEngine {
       return Math.min(2.25, Math.max(1.0, 0.92 / Math.max(0.38, aspect)));
     }
     return 1.0;
+  }
+
+  private computeHeroDistance(aspect: number): number {
+    if (aspect < 0.85) {
+      return (
+        5.05 * Math.min(1.62, Math.max(1.0, 0.82 / Math.max(0.42, aspect)))
+      );
+    }
+    return 5.95;
+  }
+
+  public setSnowGlobeHero(enabled: boolean): void {
+    if (this.snowGlobeHero === enabled) return;
+    this.snowGlobeHero = enabled;
+    this.targetLookAtY = enabled ? -0.28 : 0.0;
+    const startDir = this.camDir.clone().normalize();
+    const endDist = enabled
+      ? this.computeHeroDistance(this.camera.aspect)
+      : GLOBE_VISUAL.cameraDefaultDistance *
+        this.computeAspectScale(this.camera.aspect);
+
+    const endDir = enabled
+      ? latLngToVector3(14, GLOBE_VISUAL.defaultLng, 1).normalize()
+      : latLngToVector3(
+          GLOBE_VISUAL.defaultLat,
+          GLOBE_VISUAL.defaultLng,
+          1,
+        ).normalize();
+
+    if (enabled) {
+      this.autoRotate = !this.reducedMotion;
+    }
+
+    if (this.reducedMotion) {
+      this.flyAnim = null;
+      this.pedestalOpacity = enabled ? 1.0 : 0.0;
+      this.pedestal.setOpacity(this.pedestalOpacity);
+      this.lookAtY = this.targetLookAtY;
+      this.camDir.copy(endDir);
+      this.targetDir.copy(endDir);
+      this.camDistance = endDist;
+      this.targetDistance = endDist;
+      return;
+    }
+
+    this.flyAnim = {
+      startDir,
+      endDir,
+      startDist: this.camDistance,
+      endDist,
+      startTime: performance.now(),
+      durationMs: enabled ? 1100 : 1280,
+    };
   }
 
   private createGlowSpriteTexture(): THREE.CanvasTexture {
@@ -1042,14 +1123,18 @@ export class ChristmasEarthEngine {
     this.renderer.setSize(w, h, false);
     this.syncLabelCanvasSize(w, h);
     if (!this.flyAnim) {
-      const targetScale = this.computeAspectScale(w / h);
-      this.targetDistance = Math.max(
-        GLOBE_VISUAL.cameraMinDistance,
-        Math.min(
-          GLOBE_VISUAL.cameraMaxDistance * 1.4,
-          GLOBE_VISUAL.cameraDefaultDistance * targetScale,
-        ),
-      );
+      if (this.snowGlobeHero) {
+        this.targetDistance = this.computeHeroDistance(w / h);
+      } else {
+        const targetScale = this.computeAspectScale(w / h);
+        this.targetDistance = Math.max(
+          GLOBE_VISUAL.cameraMinDistance,
+          Math.min(
+            GLOBE_VISUAL.cameraMaxDistance * 1.4,
+            GLOBE_VISUAL.cameraDefaultDistance * targetScale,
+          ),
+        );
+      }
     }
   }
 
@@ -1109,6 +1194,17 @@ export class ChristmasEarthEngine {
       const rect = this.renderer.domElement.getBoundingClientRect();
       this.pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      if (this.snowGlobeHero) {
+        this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+        const heroHits = this.raycaster.intersectObjects(
+          this.pedestal.hitMeshes,
+          false,
+        );
+        if (heroHits.length > 0) {
+          this.callbacks.onEnterSnowGlobe?.();
+        }
+        return;
+      }
       const hit = this.pickCityMarker();
       if (hit) {
         this.callbacks.onSelectCity(hit.city_id);
@@ -1156,6 +1252,20 @@ export class ChristmasEarthEngine {
   }
 
   private updateHoverRaycast(rect: DOMRect): void {
+    if (this.snowGlobeHero) {
+      this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+      const heroHits = this.raycaster.intersectObjects(
+        this.pedestal.hitMeshes,
+        false,
+      );
+      this.renderer.domElement.style.cursor =
+        heroHits.length > 0 ? "pointer" : "grab";
+      if (this.hoveredCityId !== null) {
+        this.hoveredCityId = null;
+        this.callbacks.onHoverCity(null);
+      }
+      return;
+    }
     const marker = this.pickCityMarker();
     if (!marker) {
       if (this.hoveredCityId !== null) {
@@ -1240,8 +1350,16 @@ export class ChristmasEarthEngine {
       this.camDistance += (this.targetDistance - this.camDistance) * damp;
     }
 
+    // Smoothly fade pedestal & tilt camera center between Hero and Explore states
+    const pedTarget = this.snowGlobeHero ? 1.0 : 0.0;
+    this.pedestalOpacity +=
+      (pedTarget - this.pedestalOpacity) * Math.min(1, dt * 3.4);
+    this.pedestal.setOpacity(this.pedestalOpacity);
+    this.pedestal.update(this.elapsed, dt, this.camDir);
+
+    this.lookAtY += (this.targetLookAtY - this.lookAtY) * Math.min(1, dt * 3.8);
     this.camera.position.copy(this.camDir).multiplyScalar(this.camDistance);
-    this.camera.lookAt(0, 0, 0);
+    this.camera.lookAt(0, this.lookAtY, 0);
 
     // Zoom-linked border clarity
     const zoomNorm = Math.max(
@@ -1464,6 +1582,7 @@ export class ChristmasEarthEngine {
     this.orbitalNodeMat.dispose();
     this.orbitalLineMat.dispose();
     this.columnMat.dispose();
+    this.pedestal.dispose();
     this.assets.dispose();
 
     this.renderer.dispose();

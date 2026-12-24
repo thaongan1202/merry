@@ -36,8 +36,10 @@ interface EarthGlobeProps {
   showShootingStars: boolean;
   showSantaRoute: boolean;
   showCountryLabels: boolean;
+  snowGlobeHero?: boolean;
   revealInitially?: boolean;
   onSelectCity: (cityId: string) => void;
+  onEnterSnowGlobe?: () => void;
   onFpsSample?: (fps: number) => void;
 }
 
@@ -67,8 +69,10 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
       showShootingStars,
       showSantaRoute,
       showCountryLabels,
+      snowGlobeHero = false,
       revealInitially = false,
       onSelectCity,
+      onEnterSnowGlobe,
       onFpsSample,
     },
     ref,
@@ -76,11 +80,13 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
     const containerRef = useRef<HTMLDivElement | null>(null);
     const engineRef = useRef<ChristmasEarthEngine | null>(null);
     const onSelectRef = useRef(onSelectCity);
+    const onEnterHeroRef = useRef(onEnterSnowGlobe);
     const onFpsRef = useRef(onFpsSample);
     const [hovered, setHovered] = useState<HoveredMarkerScreen | null>(null);
     const [webglOk, setWebglOk] = useState<boolean>(() => detectWebGL());
 
     onSelectRef.current = onSelectCity;
+    onEnterHeroRef.current = onEnterSnowGlobe;
     onFpsRef.current = onFpsSample;
 
     // Initialize / rebuild engine only when quality preset changes
@@ -95,6 +101,7 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
           {
             onSelectCity: (cid) => onSelectRef.current(cid),
             onHoverCity: (info) => setHovered(info),
+            onEnterSnowGlobe: () => onEnterHeroRef.current?.(),
             onFpsSample: (fps) => onFpsRef.current?.(fps),
           },
           {
@@ -102,6 +109,7 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
             reducedMotion,
             autoRotate,
             revealInitially,
+            snowGlobeHero,
           },
         );
         engineRef.current = engine;
@@ -144,6 +152,10 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
     useEffect(() => {
       engineRef.current?.setShowCountryLabels(showCountryLabels);
     }, [showCountryLabels]);
+
+    useEffect(() => {
+      engineRef.current?.setSnowGlobeHero(snowGlobeHero);
+    }, [snowGlobeHero]);
 
     useImperativeHandle(
       ref,
