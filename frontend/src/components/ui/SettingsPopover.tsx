@@ -1,8 +1,9 @@
 import { Sparkles, Volume2, X } from "lucide-react";
-import type {
-  QualityPreset,
-  RegionalMetric,
-  SnowIntensity,
+import {
+  AUDIO_TRACKS,
+  type QualityPreset,
+  type RegionalMetric,
+  type SnowIntensity,
 } from "../../config/visualConfig";
 
 interface SettingsPopoverProps {
@@ -20,6 +21,8 @@ interface SettingsPopoverProps {
   onToggleShootingStars: () => void;
   showCountryLabels: boolean;
   onToggleCountryLabels: () => void;
+  audioTrackId: string;
+  onChangeTrack: (trackId: string) => void;
   musicVolume: number;
   onChangeVolume: (v: number) => void;
   reducedMotion: boolean;
@@ -42,6 +45,8 @@ export default function SettingsPopover({
   onToggleShootingStars,
   showCountryLabels,
   onToggleCountryLabels,
+  audioTrackId,
+  onChangeTrack,
   musicVolume,
   onChangeVolume,
   reducedMotion,
@@ -176,13 +181,28 @@ export default function SettingsPopover({
         </label>
       </div>
 
-      {/* Music Volume */}
-      <div className="space-y-1.5 border-t border-[rgba(255,241,214,0.08)] pt-3 text-xs">
-        <div className="flex items-center justify-between text-[var(--text-secondary)]">
-          <span className="flex items-center gap-1.5">
+      {/* Music Track & Volume */}
+      <div className="space-y-2 border-t border-[rgba(255,241,214,0.08)] pt-3 text-xs">
+        <label className="block space-y-1">
+          <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
             <Volume2 className="h-3.5 w-3.5 text-[var(--champagne)]" />
-            Ambience volume
+            Music track
           </span>
+          <select
+            value={audioTrackId}
+            onChange={(e) => onChangeTrack(e.target.value)}
+            aria-label="Music track"
+            className="mm-select text-xs"
+          >
+            {AUDIO_TRACKS.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-center justify-between text-[var(--text-secondary)]">
+          <span>Volume</span>
           <span className="tabular-nums">{Math.round(musicVolume * 100)}%</span>
         </div>
         <input

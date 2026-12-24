@@ -127,9 +127,31 @@ export const SNOW_VISUAL = {
   maxOpacity: 0.58,
 } as const;
 
+export interface AudioTrack {
+  id: string;
+  label: string;
+  kind: "file" | "procedural";
+  src?: string;
+}
+
+export const AUDIO_TRACKS: readonly AudioTrack[] = [
+  {
+    id: "last-christmas",
+    label: "Last Christmas (Local MP3)",
+    kind: "file",
+    src: "/audio/Last Christmas.mp3",
+  },
+  {
+    id: "ambient-celesta",
+    label: "Winter Celesta (Built-in Ambient)",
+    kind: "procedural",
+  },
+] as const;
+
 export const AUDIO_VISUAL = {
   defaultMuted: true,
-  defaultVolume: 0.28,
+  defaultTrackId: "last-christmas",
+  defaultVolume: 0.35,
   fadeMs: 650,
   storageKey: "merrymetrics.audio.pref",
 } as const;

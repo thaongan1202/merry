@@ -1,9 +1,13 @@
-import { AUDIO_VISUAL } from "../config/visualConfig";
+import {
+  AUDIO_TRACKS,
+  AUDIO_VISUAL,
+  type AudioTrack,
+} from "../config/visualConfig";
 
 /**
- * Original procedural Web Audio API calm Christmas ambient soundscape.
- * Generates soft warm pads, delicate celesta notes, and ultra-subtle winter shimmer
- * without external copyrighted audio files. Always muted by default and user-triggered.
+ * Unified Christmas audio controller supporting both local audio files
+ * placed in frontend/public/audio/ and the built-in procedural Web Audio
+ * ambient soundscape. Always muted by default and user-triggered.
  */
 
 const CELESTA_NOTES_HZ = [
@@ -16,37 +20,63 @@ const CELESTA_NOTES_HZ = [
   1046.5, // C6
 ];
 
-const PAD_CHORD_HZ = [130.81, 196.0, 246.94, 329.63]; // Cmaj9-ish calm drone
+const PAD_CHORD_HZ = [130.81, 196.0, 246.94, 329.63];
 
 export interface AudioPref {
   enabled: boolean;
   volume: number;
+  trackId: string;
+}
+
+export function getAudioTrack(trackId: string): AudioTrack {
+  return (
+    AUDIO_TRACKS.find((t) => t.id === trackId) ??
+    AUDIO_TRACKS.find((t) => t.id === AUDIO_VISUAL.defaultTrackId) ??
+    AUDIO_TRACKS[0]
+  );
 }
 
 export function loadAudioPref(): AudioPref {
   try {
     const raw = window.localStorage.getItem(AUDIO_VISUAL.storageKey);
     if (!raw) {
-      return { enabled: false, volume: AUDIO_VISUAL.defaultVolume };
+      return {
+        enabled: false,
+        volume: AUDIO_VISUAL.defaultVolume,
+        trackId: AUDIO_VISUAL.defaultTrackId,
+      };
     }
     const parsed = JSON.parse(raw) as Partial<AudioPref>;
+    const trackId =
+      typeof parsed.trackId === "string" &&
+      AUDIO_TRACKS.some((t) => t.id === parsed.trackId)
+        ? parsed.trackId
+        : AUDIO_VISUAL.defaultTrackId;
     return {
       enabled: false, // Always start muted per browser autoplay policy
       volume:
         typeof parsed.volume === "number"
           ? Math.max(0, Math.min(1, parsed.volume))
           : AUDIO_VISUAL.defaultVolume,
+      trackId,
     };
   } catch {
-    return { enabled: false, volume: AUDIO_VISUAL.defaultVolume };
+    return {
+      enabled: false,
+      volume: AUDIO_VISUAL.defaultVolume,
+      trackId: AUDIO_VISUAL.defaultTrackId,
+    };
   }
 }
 
-export function saveAudioVolume(volume: number): void {
+export function saveAudioPref(volume: number, trackId: string): void {
   try {
     window.localStorage.setItem(
       AUDIO_VISUAL.storageKey,
-      JSON.stringify({ volume: Math.max(0, Math.min(1, volume)) }),
+      JSON.stringify({
+        volume: Math.max(0, Math.min(1, volume)),
+        trackId,
+      }),
     );
   } catch {
     // Ignore storage quota / privacy mode failures
@@ -54,12 +84,54 @@ export function saveAudioVolume(volume: number): void {
 }
 
 class ChristmasSoundscape {
+  // Procedural Web Audio state
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private padOscs: OscillatorNode[] = [];
   private noteTimer: number | null = null;
+
+  // HTMLAudioElement state for local MP3/OGG tracks
+  private audioEl: HTMLAudioElement | null = null;
+  private currentFileSrc: string | null = null;
+  private fadeTimer: number | null = null;
+
+  private activeMode: "none" | "file" | "procedural" = "none";
   private playing = false;
   private volume: number = AUDIO_VISUAL.defaultVolume;
+  private trackId: string = AUDIO_VISUAL.defaultTrackId;
+
+  private clearFadeTimer(): void {
+    if (this.fadeTimer !== null) {
+      window.clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+  }
+
+  private fadeHtmlAudio(
+    el: HTMLAudioElement,
+    targetVol: number,
+    onDone?: () => void,
+  ): void {
+    this.clearFadeTimer();
+    const steps = 16;
+    const intervalMs = Math.max(15, Math.floor(AUDIO_VISUAL.fadeMs / steps));
+    const startVol = el.volume;
+    let step = 0;
+
+    this.fadeTimer = window.setInterval(() => {
+      step++;
+      const t = step / steps;
+      const next = Math.max(
+        0,
+        Math.min(1, startVol + (targetVol - startVol) * t),
+      );
+      el.volume = next;
+      if (step >= steps) {
+        this.clearFadeTimer();
+        onDone?.();
+      }
+    }, intervalMs);
+  }
 
   private ensureContext(): boolean {
     if (this.ctx) return true;
@@ -103,6 +175,7 @@ class ChristmasSoundscape {
 
   private triggerCelestaNote(): void {
     if (!this.ctx || !this.masterGain || !this.playing) return;
+    if (this.activeMode !== "procedural") return;
     const now = this.ctx.currentTime;
     const freq =
       CELESTA_NOTES_HZ[Math.floor(Math.random() * CELESTA_NOTES_HZ.length)];
@@ -136,36 +209,13 @@ class ChristmasSoundscape {
 
   private scheduleNotes(): void {
     if (this.noteTimer !== null) window.clearTimeout(this.noteTimer);
-    if (!this.playing) return;
+    if (!this.playing || this.activeMode !== "procedural") return;
     this.triggerCelestaNote();
     const delay = 1900 + Math.random() * 2400;
     this.noteTimer = window.setTimeout(() => this.scheduleNotes(), delay);
   }
 
-  public async start(volume: number): Promise<boolean> {
-    this.volume = Math.max(0, Math.min(1, volume));
-    if (!this.ensureContext() || !this.ctx || !this.masterGain) return false;
-    if (this.ctx.state === "suspended") {
-      await this.ctx.resume();
-    }
-    this.startPad();
-    this.playing = true;
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setValueAtTime(
-      Math.max(0.0001, this.masterGain.gain.value),
-      now,
-    );
-    this.masterGain.gain.exponentialRampToValueAtTime(
-      Math.max(0.001, this.volume * 0.45),
-      now + AUDIO_VISUAL.fadeMs / 1000,
-    );
-    this.scheduleNotes();
-    return true;
-  }
-
-  public stop(): void {
-    this.playing = false;
+  private stopProcedural(): void {
     if (this.noteTimer !== null) {
       window.clearTimeout(this.noteTimer);
       this.noteTimer = null;
@@ -184,10 +234,104 @@ class ChristmasSoundscape {
     }
   }
 
+  private stopFile(): void {
+    if (!this.audioEl) return;
+    const el = this.audioEl;
+    this.fadeHtmlAudio(el, 0, () => {
+      if (!this.playing || this.activeMode !== "file") {
+        el.pause();
+      }
+    });
+  }
+
+  private async startProcedural(): Promise<boolean> {
+    if (!this.ensureContext() || !this.ctx || !this.masterGain) return false;
+    if (this.ctx.state === "suspended") {
+      await this.ctx.resume();
+    }
+    this.startPad();
+    this.activeMode = "procedural";
+    this.playing = true;
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setValueAtTime(
+      Math.max(0.0001, this.masterGain.gain.value),
+      now,
+    );
+    this.masterGain.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, this.volume * 0.45),
+      now + AUDIO_VISUAL.fadeMs / 1000,
+    );
+    this.scheduleNotes();
+    return true;
+  }
+
+  private async startFile(src: string): Promise<boolean> {
+    const encodedSrc = encodeURI(src);
+    if (!this.audioEl || this.currentFileSrc !== encodedSrc) {
+      if (this.audioEl) {
+        this.audioEl.pause();
+      }
+      const el = new Audio(encodedSrc);
+      el.loop = true;
+      el.preload = "auto";
+      el.volume = 0;
+      this.audioEl = el;
+      this.currentFileSrc = encodedSrc;
+    }
+
+    const el = this.audioEl;
+    try {
+      await el.play();
+      this.activeMode = "file";
+      this.playing = true;
+      this.fadeHtmlAudio(el, this.volume);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async start(volume: number, trackId?: string): Promise<boolean> {
+    this.volume = Math.max(0, Math.min(1, volume));
+    if (trackId) this.trackId = trackId;
+    saveAudioPref(this.volume, this.trackId);
+
+    const track = getAudioTrack(this.trackId);
+    if (track.kind === "file" && track.src) {
+      this.stopProcedural();
+      const ok = await this.startFile(track.src);
+      if (ok) return true;
+      // Graceful fallback to built-in ambient if file missing/unplayable
+      return this.startProcedural();
+    }
+
+    this.stopFile();
+    return this.startProcedural();
+  }
+
+  public stop(): void {
+    this.playing = false;
+    if (this.activeMode === "file") {
+      this.stopFile();
+    } else if (this.activeMode === "procedural") {
+      this.stopProcedural();
+    }
+    this.activeMode = "none";
+  }
+
   public setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
-    saveAudioVolume(this.volume);
-    if (this.ctx && this.masterGain && this.playing) {
+    saveAudioPref(this.volume, this.trackId);
+    if (!this.playing) return;
+    if (this.activeMode === "file" && this.audioEl) {
+      this.clearFadeTimer();
+      this.audioEl.volume = this.volume;
+    } else if (
+      this.activeMode === "procedural" &&
+      this.ctx &&
+      this.masterGain
+    ) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(
@@ -196,6 +340,15 @@ class ChristmasSoundscape {
         0.15,
       );
     }
+  }
+
+  public async setTrack(trackId: string): Promise<boolean> {
+    this.trackId = trackId;
+    saveAudioPref(this.volume, this.trackId);
+    if (this.playing) {
+      return this.start(this.volume, trackId);
+    }
+    return false;
   }
 }
 

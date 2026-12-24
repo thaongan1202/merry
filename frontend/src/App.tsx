@@ -119,6 +119,9 @@ export default function App() {
 
   // Audio (muted by default)
   const [audioEnabled, setAudioEnabled] = useState(false);
+  const [audioTrackId, setAudioTrackId] = useState<string>(
+    () => loadAudioPref().trackId,
+  );
   const [musicVolume, setMusicVolume] = useState<number>(
     () => loadAudioPref().volume,
   );
@@ -437,10 +440,15 @@ export default function App() {
       soundscape.stop();
       setAudioEnabled(false);
     } else {
-      const ok = await soundscape.start(musicVolume);
+      const ok = await soundscape.start(musicVolume, audioTrackId);
       setAudioEnabled(ok);
     }
-  }, [audioEnabled, musicVolume]);
+  }, [audioEnabled, musicVolume, audioTrackId]);
+
+  const handleTrackChange = useCallback(async (trackId: string) => {
+    setAudioTrackId(trackId);
+    await soundscape.setTrack(trackId);
+  }, []);
 
   const handleVolumeChange = useCallback((v: number) => {
     setMusicVolume(v);
@@ -1097,6 +1105,8 @@ export default function App() {
         onToggleShootingStars={() => setShowShootingStars((v) => !v)}
         showCountryLabels={showCountryLabels}
         onToggleCountryLabels={() => setShowCountryLabels((v) => !v)}
+        audioTrackId={audioTrackId}
+        onChangeTrack={handleTrackChange}
         musicVolume={musicVolume}
         onChangeVolume={handleVolumeChange}
         reducedMotion={reducedMotion}
