@@ -35,6 +35,7 @@ interface EarthGlobeProps {
   autoRotate: boolean;
   showShootingStars: boolean;
   showSantaRoute: boolean;
+  showCountryLabels: boolean;
   revealInitially?: boolean;
   onSelectCity: (cityId: string) => void;
   onFpsSample?: (fps: number) => void;
@@ -65,6 +66,7 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
       autoRotate,
       showShootingStars,
       showSantaRoute,
+      showCountryLabels,
       revealInitially = false,
       onSelectCity,
       onFpsSample,
@@ -138,6 +140,10 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
     useEffect(() => {
       engineRef.current?.setShowSantaRoute(showSantaRoute);
     }, [showSantaRoute]);
+
+    useEffect(() => {
+      engineRef.current?.setShowCountryLabels(showCountryLabels);
+    }, [showCountryLabels]);
 
     useImperativeHandle(
       ref,

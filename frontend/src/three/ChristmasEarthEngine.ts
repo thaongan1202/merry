@@ -8,6 +8,7 @@ import {
   QUALITY_PRESETS,
   type QualityPreset,
 } from "../config/visualConfig";
+import { buildCountryLabels, type CountryLabelPoint } from "./countryLabels";
 import { createEarthAssetBundle, type EarthAssetBundle } from "./earthAssets";
 import {
   buildGreatCircleArcPoints,
@@ -97,6 +98,10 @@ export interface EngineCallbacks {
 
 export class ChristmasEarthEngine {
   private container: HTMLElement;
+  private labelCanvas: HTMLCanvasElement;
+  private labelCtx: CanvasRenderingContext2D | null;
+  private countryLabels: CountryLabelPoint[];
+  private showCountryLabels = true;
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -215,6 +220,18 @@ export class ChristmasEarthEngine {
     this.renderer.domElement.style.touchAction = "none";
     container.appendChild(this.renderer.domElement);
 
+    // Lightweight 2D overlay canvas for zero-React-rerender country name labels
+    this.labelCanvas = document.createElement("canvas");
+    this.labelCanvas.style.position = "absolute";
+    this.labelCanvas.style.inset = "0";
+    this.labelCanvas.style.width = "100%";
+    this.labelCanvas.style.height = "100%";
+    this.labelCanvas.style.pointerEvents = "none";
+    this.labelCanvas.setAttribute("aria-hidden", "true");
+    container.appendChild(this.labelCanvas);
+    this.labelCtx = this.labelCanvas.getContext("2d");
+    this.countryLabels = buildCountryLabels(GLOBE_VISUAL.radius + 0.01);
+
     // Scene & Camera
     this.scene = new THREE.Scene();
     const w = Math.max(1, container.clientWidth);
@@ -226,6 +243,7 @@ export class ChristmasEarthEngine {
       100,
     );
     this.renderer.setSize(w, h, false);
+    this.syncLabelCanvasSize(w, h);
 
     // Aspect-aware default framing so mobile portrait fits the full Earth cleanly
     const aspectScale = this.computeAspectScale(w / h);
@@ -436,6 +454,86 @@ export class ChristmasEarthEngine {
 
   public setAutoRotate(enabled: boolean): void {
     this.autoRotate = enabled && !this.reducedMotion;
+  }
+
+  public setShowCountryLabels(enabled: boolean): void {
+    this.showCountryLabels = enabled;
+    if (!enabled && this.labelCtx) {
+      this.labelCtx.clearRect(
+        0,
+        0,
+        this.container.clientWidth,
+        this.container.clientHeight,
+      );
+    }
+  }
+
+  private syncLabelCanvasSize(w: number, h: number): void {
+    if (!this.labelCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.labelCanvas.width = Math.max(1, Math.floor(w * dpr));
+    this.labelCanvas.height = Math.max(1, Math.floor(h * dpr));
+    this.labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  private renderCountryLabels(zoomNorm: number): void {
+    const ctx = this.labelCtx;
+    if (!ctx) return;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+    if (!this.showCountryLabels || this.revealProgress < 0.72) return;
+
+    const fadeReveal = Math.min(1, (this.revealProgress - 0.72) / 0.28);
+    const fontSize = zoomNorm > 0.5 ? 10.5 : 9.5;
+    ctx.font = `500 ${fontSize}px Manrope, system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Simple greedy screen-space bounding boxes so ZERO labels ever overlap
+    const placed: Array<[number, number, number, number]> = [];
+    const camNorm = this.camDir;
+    const projected = new THREE.Vector3();
+
+    for (const label of this.countryLabels) {
+      if (zoomNorm < label.minZoomNorm) continue;
+      const facing = label.normal.dot(camNorm);
+      // Fade cleanly near horizon limb
+      if (facing < 0.22) continue;
+
+      projected.copy(label.position).project(this.camera);
+      if (projected.z > 1) continue;
+      const sx = (projected.x * 0.5 + 0.5) * w;
+      const sy = (-projected.y * 0.5 + 0.5) * h;
+      if (sx < 36 || sx > w - 36 || sy < 68 || sy > h - 68) continue;
+
+      const text = label.name.toUpperCase();
+      const tw = ctx.measureText(text).width + text.length * 1.4;
+      const th = fontSize + 6;
+      const x0 = sx - tw * 0.5 - 4;
+      const x1 = sx + tw * 0.5 + 4;
+      const y0 = sy - th * 0.5 - 2;
+      const y1 = sy + th * 0.5 + 2;
+
+      let collides = false;
+      for (const [px0, py0, px1, py1] of placed) {
+        if (x0 < px1 && x1 > px0 && y0 < py1 && y1 > py0) {
+          collides = true;
+          break;
+        }
+      }
+      if (collides) continue;
+      placed.push([x0, y0, x1, y1]);
+
+      const horizonAlpha = Math.min(1, (facing - 0.22) / 0.45);
+      const alpha = (0.46 + 0.26 * zoomNorm) * horizonAlpha * fadeReveal;
+      // Soft dark halo for instant readability over bright ruby/champagne particles
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = `rgba(3, 3, 8, ${alpha * 0.9})`;
+      ctx.strokeText(text, sx, sy);
+      ctx.fillStyle = `rgba(255, 241, 214, ${alpha})`;
+      ctx.fillText(text, sx, sy);
+    }
   }
 
   public setShowShootingStars(enabled: boolean): void {
@@ -923,6 +1021,7 @@ export class ChristmasEarthEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.syncLabelCanvasSize(w, h);
     if (!this.flyAnim) {
       const targetScale = this.computeAspectScale(w / h);
       this.targetDistance = Math.max(
@@ -1279,6 +1378,7 @@ export class ChristmasEarthEngine {
     }
 
     this.renderer.render(this.scene, this.camera);
+    this.renderCountryLabels(zoomNorm);
   };
 
   public dispose(): void {
@@ -1339,6 +1439,9 @@ export class ChristmasEarthEngine {
     this.renderer.dispose();
     if (dom.parentNode === this.container) {
       this.container.removeChild(dom);
+    }
+    if (this.labelCanvas.parentNode === this.container) {
+      this.container.removeChild(this.labelCanvas);
     }
   }
 }

@@ -12,7 +12,7 @@ from pipeline.utils.constants import (
     OPEN_METEO_GEOCODING_URL,
 )
 from pipeline.utils.http import HttpClient
-from pipeline.utils.ids import normalize_text
+from pipeline.utils.ids import make_city_id, normalize_text
 from pipeline.utils.io import read_json, write_json_atomic
 from pipeline.utils.paths import PROCESSED, PUBLIC, RAW
 from pipeline.utils.time_utils import format_utc_iso, is_valid_timezone, utc_now
@@ -46,6 +46,38 @@ def score_geocoding_candidate(
         score += 50.0
     elif expected_cc and result_cc and result_cc != expected_cc:
         score -= 100.0
+    elif not expected_cc:
+        # Match by normalized country name when ISO code isn't known upfront (world capitals)
+        exp_country = normalize_text(str(spec.get("country", "")))
+        res_country = normalize_text(str(result.get("country", "")))
+        if exp_country and res_country:
+            if exp_country == res_country:
+                score += 55.0
+            elif exp_country in res_country or res_country in exp_country:
+                score += 32.0
+            else:
+                # Check common Wikipedia vs GeoNames country naming differences
+                aliases = {
+                    "ivory coast": "cote d ivoire",
+                    "cote d ivoire": "ivory coast",
+                    "czech republic": "czechia",
+                    "cape verde": "cabo verde",
+                    "burma": "myanmar",
+                    "east timor": "timor leste",
+                    "swaziland": "eswatini",
+                    "vatican city": "vatican",
+                    "democratic republic of the congo": "democratic republic of congo",
+                    "republic of the congo": "congo",
+                    "gambia the": "the gambia",
+                    "gambia": "the gambia",
+                    "turkey": "turkiye",
+                    "united states virgin islands": "u s virgin islands",
+                }
+                alias_exp = aliases.get(exp_country, "")
+                if alias_exp and (alias_exp in res_country or res_country in alias_exp):
+                    score += 42.0
+                else:
+                    score -= 60.0
 
     # Feature code preference (capital > regional seat > populated place).
     fcode = str(result.get("feature_code") or "")
@@ -229,6 +261,8 @@ def geocode(
 
             api_lookups += 1
             query_name = spec.get("query") or spec["city"]
+            if query_name.startswith("South ") and spec.get("country") == "Kiribati":
+                query_name = query_name.replace("South ", "", 1)
             params = {
                 "name": query_name,
                 "count": 10,
@@ -258,6 +292,21 @@ def geocode(
                 logger.warning("Geocoding API failed for %s: %s", city_id, exc)
 
             if best is not None:
+                resolved_cc = (
+                    str(spec.get("country_code") or best.get("country_code") or "")
+                    .upper()
+                    .strip()
+                )
+                if not resolved_cc or len(resolved_cc) != 2:
+                    failed_cities.append(
+                        {"city_id": city_id, "reason": "missing_country_code"}
+                    )
+                    continue
+                final_city_id = (
+                    city_id
+                    if spec.get("country_code")
+                    else make_city_id(resolved_cc, spec["city"])
+                )
                 tz = (
                     spec.get("preferred_timezone")
                     or (override or {}).get("timezone")
@@ -265,10 +314,10 @@ def geocode(
                 )
                 status = "override_verified" if override else "verified"
                 record = {
-                    "city_id": city_id,
+                    "city_id": final_city_id,
                     "city": spec["city"],
                     "country": spec["country"],
-                    "country_code": str(spec["country_code"]).upper(),
+                    "country_code": resolved_cc,
                     "continent": spec.get("continent"),
                     "category": spec.get("category", "global_capital"),
                     "latitude": round(float(best["latitude"]), 5),
@@ -299,6 +348,7 @@ def geocode(
                     continue
                 resolved_records.append(record)
                 cache[city_id] = record
+                cache[final_city_id] = record
             elif (
                 override
                 and override.get("latitude") is not None
@@ -338,7 +388,11 @@ def geocode(
         if own_client:
             client.close()
 
-    resolved_records.sort(key=lambda r: r["city_id"])
+    # Deduplicate by final resolved city_id (in case two Wikipedia aliases map identically).
+    deduped_by_id: dict[str, dict[str, Any]] = {}
+    for rec in resolved_records:
+        deduped_by_id.setdefault(rec["city_id"], rec)
+    resolved_records = [deduped_by_id[k] for k in sorted(deduped_by_id)]
     write_json_atomic(
         resolved_cache_path,
         {"updated_at": resolved_at, "entries": cache},

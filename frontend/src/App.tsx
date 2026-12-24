@@ -114,6 +114,7 @@ export default function App() {
   const [regionalMetric, setRegionalMetric] = useState<RegionalMetric>("none");
   const [showSantaRoute, setShowSantaRoute] = useState(false);
   const [showShootingStars, setShowShootingStars] = useState(true);
+  const [showCountryLabels, setShowCountryLabels] = useState(true);
   const [fps, setFps] = useState<number | null>(null);
 
   // Audio (muted by default)
@@ -552,6 +553,7 @@ export default function App() {
           autoRotate={autoRotate && route !== "analytics"}
           showShootingStars={showShootingStars && route !== "analytics"}
           showSantaRoute={showSantaRoute}
+          showCountryLabels={showCountryLabels && route !== "analytics"}
           revealInitially={showIntro}
           onSelectCity={(cid) =>
             handleSelectCity(cid, route !== "time-machine")
@@ -1093,6 +1095,8 @@ export default function App() {
         onToggleSantaRoute={() => setShowSantaRoute((v) => !v)}
         showShootingStars={showShootingStars}
         onToggleShootingStars={() => setShowShootingStars((v) => !v)}
+        showCountryLabels={showCountryLabels}
+        onToggleCountryLabels={() => setShowCountryLabels((v) => !v)}
         musicVolume={musicVolume}
         onChangeVolume={handleVolumeChange}
         reducedMotion={reducedMotion}

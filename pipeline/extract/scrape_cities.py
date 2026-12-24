@@ -224,13 +224,61 @@ def _match_spec_to_scraped(
     return None
 
 
+def _normalize_continent(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = clean_wiki_name_for_match(raw)
+    if cleaned in {"Asia/Europe", "Europe/Asia"}:
+        return "Europe"
+    return cleaned or None
+
+
+def _pick_primary_wiki_row(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Select the primary capital row when a country lists multiple capitals."""
+    for row in rows:
+        raw_city = (row.get("city_raw") or "").lower()
+        notes = (row.get("notes") or "").lower()
+        if "former" in raw_city or "former" in notes:
+            continue
+        if "official" in raw_city or "constitutional" in raw_city:
+            return row
+    for row in rows:
+        raw_city = (row.get("city_raw") or "").lower()
+        if "former" not in raw_city and "proposed" not in raw_city:
+            return row
+    return rows[0]
+
+
 def build_candidate_catalog(
     scraped_records: list[dict[str, Any]],
     source_url: str,
     retrieved_at: str,
+    *,
+    include_all_capitals: bool = True,
 ) -> list[dict[str, Any]]:
-    """Combine scraped Wikipedia capitals with documented curated destinations."""
+    """Combine curated priority cities with all scraped Wikipedia country capitals."""
     candidates: list[dict[str, Any]] = []
+    covered_countries: set[str] = set()
+    covered_cities: set[tuple[str, str]] = set()
+
+    country_aliases = {
+        "czechia": {"czechia", "czech republic"},
+        "south korea": {"south korea", "korea south"},
+        "united states": {"united states", "united states of america"},
+        "greenland": {"greenland", "denmark"},
+        "russia": {"russia", "russian federation"},
+        "united kingdom": {"united kingdom"},
+        "south africa": {"south africa"},
+        "brazil": {"brazil"},
+        "canada": {"canada"},
+        "australia": {"australia"},
+        "switzerland": {"switzerland"},
+        "united arab emirates": {"united arab emirates"},
+        "nigeria": {"nigeria"},
+        "morocco": {"morocco"},
+        "new zealand": {"new zealand"},
+    }
+
     for spec in TARGET_CITIES:
         match = _match_spec_to_scraped(spec, scraped_records)
         city_id = make_city_id(spec.country_code, spec.city)
@@ -256,6 +304,77 @@ def build_candidate_catalog(
                 "retrieved_at": retrieved_at,
             }
         )
+        norm_country = normalize_text(spec.country)
+        covered_cities.add((norm_country, normalize_text(spec.city)))
+        # Mark countries that already have a capital (or dedicated representative) in TARGET_CITIES
+        if spec.expect_wikipedia or spec.country_code in {
+            "US",
+            "CA",
+            "AU",
+            "NZ",
+            "BR",
+            "CH",
+            "ZA",
+            "AE",
+            "NG",
+            "MA",
+        }:
+            covered_countries.add(norm_country)
+            for alias in country_aliases.get(norm_country, set()):
+                covered_countries.add(alias)
+
+    if include_all_capitals:
+        # Group remaining Wikipedia capitals by normalized country name
+        by_country: dict[str, list[dict[str, Any]]] = {}
+        for rec in scraped_records:
+            cont = _normalize_continent(rec.get("continent"))
+            if cont == "Antarctica":
+                continue
+            c_norm = normalize_text(rec["country"])
+            if not c_norm or c_norm in covered_countries:
+                continue
+            if any(
+                cc in c_norm or c_norm in cc for cc in covered_countries if len(cc) > 5
+            ):
+                # Avoid double-adding e.g. "united states virgin islands" vs "united states"
+                if (
+                    c_norm == "united states of america"
+                    or c_norm == "russian federation"
+                ):
+                    continue
+            by_country.setdefault(c_norm, []).append(rec)
+
+        for c_norm in sorted(by_country):
+            rec = _pick_primary_wiki_row(by_country[c_norm])
+            city_name = rec["city"]
+            country_name = rec["country"]
+            if (c_norm, normalize_text(city_name)) in covered_cities:
+                continue
+            if normalize_text(city_name) in {"none", "de jure", "n a"}:
+                continue
+            # Use a temporary slug key for caching; geocode.py resolves the real ISO country_code
+            temp_id = make_city_id("wk", f"{country_name}_{city_name}")
+            candidates.append(
+                {
+                    "city_id": temp_id,
+                    "city": city_name,
+                    "country": country_name,
+                    "country_code": "",
+                    "continent": _normalize_continent(rec.get("continent")) or "Global",
+                    "category": "world_capital",
+                    "query": city_name,
+                    "admin1": None,
+                    "expected_lat": None,
+                    "expected_lon": None,
+                    "preferred_timezone": None,
+                    "source": "wikipedia",
+                    "source_url": source_url,
+                    "wikipedia_match": rec["city_raw"],
+                    "wikipedia_notes": rec["notes"],
+                    "note": rec["notes"] or "",
+                    "retrieved_at": retrieved_at,
+                }
+            )
     return candidates
 
 
@@ -291,8 +410,11 @@ def scrape_cities(
         wiki_dir.mkdir(parents=True, exist_ok=True)
         html_path.write_text(html, encoding="utf-8")
 
+    # Exclude tiny military bases or non-sovereign uninhabited entries with invalid names
     scraped = parse_wikipedia_capitals(html, url)
-    candidates = build_candidate_catalog(scraped, url, retrieved_at)
+    candidates = build_candidate_catalog(
+        scraped, url, retrieved_at, include_all_capitals=True
+    )
 
     wiki_count = sum(1 for c in candidates if c["source"] == "wikipedia")
     curated_count = len(candidates) - wiki_count

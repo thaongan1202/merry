@@ -18,6 +18,8 @@ interface SettingsPopoverProps {
   onToggleSantaRoute: () => void;
   showShootingStars: boolean;
   onToggleShootingStars: () => void;
+  showCountryLabels: boolean;
+  onToggleCountryLabels: () => void;
   musicVolume: number;
   onChangeVolume: (v: number) => void;
   reducedMotion: boolean;
@@ -38,6 +40,8 @@ export default function SettingsPopover({
   onToggleSantaRoute,
   showShootingStars,
   onToggleShootingStars,
+  showCountryLabels,
+  onToggleCountryLabels,
   musicVolume,
   onChangeVolume,
   reducedMotion,
@@ -137,6 +141,17 @@ export default function SettingsPopover({
 
       {/* Toggles */}
       <div className="space-y-2 border-t border-[rgba(255,241,214,0.08)] pt-3 text-xs">
+        <label className="flex items-center justify-between cursor-pointer">
+          <span className="text-[var(--text-secondary)]">
+            Country name labels
+          </span>
+          <input
+            type="checkbox"
+            checked={showCountryLabels}
+            onChange={onToggleCountryLabels}
+            className="accent-[var(--champagne)] h-4 w-4 cursor-pointer"
+          />
+        </label>
         <label className="flex items-center justify-between cursor-pointer">
           <span className="text-[var(--text-secondary)]">
             Decorative Christmas route

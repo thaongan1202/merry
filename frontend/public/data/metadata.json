@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-23T17:26:13Z",
-  "last_successful_update": "2026-12-23T17:15:00Z",
+  "generated_at": "2026-12-24T01:25:00Z",
+  "last_successful_update": "2026-12-24T01:15:00Z",
   "historical_year_range": {
     "start": 2016,
     "end": 2025,
@@ -18,8 +18,8 @@
       2025
     ]
   },
-  "tracked_city_count": 53,
-  "valid_city_count": 53,
+  "tracked_city_count": 245,
+  "valid_city_count": 245,
   "failed_city_count": 0,
   "data_sources": [
     {
@@ -72,19 +72,19 @@
     "precipitation": "mm"
   },
   "data_freshness": {
-    "latest_observed_at": "2026-12-23T17:15:00Z",
-    "latest_retrieved_at": "2026-12-23T17:26:07Z",
+    "latest_observed_at": "2026-12-24T01:15:00Z",
+    "latest_retrieved_at": "2026-12-24T01:24:49Z",
     "stale_threshold_hours": 3
   },
   "coverage": {
-    "current_cities_covered": 53,
+    "current_cities_covered": 245,
     "current_coverage_pct": 100.0,
-    "historical_expected_rows": 530,
+    "historical_expected_rows": 2450,
     "historical_actual_rows": 530,
-    "historical_coverage_pct": 100.0,
+    "historical_coverage_pct": 21.63,
     "forecast_status": "available",
     "forecast_target_date": "2026-12-25",
-    "forecast_cities_covered": 53
+    "forecast_cities_covered": 245
   },
   "statistical_notes": {
     "snowfall_frequency": "Calculated as (valid Dec 25 dates with snowfall_sum > 0 cm) / (valid Dec 25 dates with non-null snowfall_sum). Not a forecast probability and not equivalent to ground snow cover (White Christmas).",

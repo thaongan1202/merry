@@ -90,12 +90,12 @@ export const GLOBE_VISUAL = {
   atmosphereColor: PALETTE.atmosphereRed,
   atmosphereIntensity: 0.48,
   rimGoldColor: PALETTE.champagne,
-  coastLineColor: "#E8385A",
-  borderLineColor: "#A6233F",
-  borderOpacityBase: 0.25,
-  borderOpacityClose: 0.58,
-  coastOpacityBase: 0.65,
-  coastOpacityClose: 0.92,
+  coastLineColor: "#F04064",
+  borderLineColor: "#D93B5E",
+  borderOpacityBase: 0.44,
+  borderOpacityClose: 0.82,
+  coastOpacityBase: 0.72,
+  coastOpacityClose: 0.94,
   particleBaseSize: 0.0125,
   cameraDefaultDistance: 3.65, // Frames globe cleanly (~72-76% of desktop viewport height, zero nav overlap)
   cameraMinDistance: 1.48,
@@ -116,8 +116,8 @@ export const MARKER_VISUAL = {
   snowingColor: PALETTE.snowWhite,
   selectedColor: PALETTE.warmIvory,
   missingColor: "#6B6472",
-  baseSize: 0.068, // Sprite glow diameter (world units) — delicate orbital jewels
-  selectedSize: 0.125,
+  baseSize: 0.044, // Delicate orbital jewels when rendering ~200+ countries
+  selectedSize: 0.115,
   surfaceOffset: 0.011,
 } as const;
 
