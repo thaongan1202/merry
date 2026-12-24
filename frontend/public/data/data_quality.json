@@ -1,0 +1,52 @@
+{
+  "executed_at": "2026-12-23T17:26:12Z",
+  "status": "passed",
+  "rows_received": 689,
+  "rows_accepted": 689,
+  "rows_rejected": 0,
+  "duplicate_counts": {
+    "cities": 0,
+    "current": 0,
+    "historical": 0,
+    "forecast": 0
+  },
+  "missing_values": {},
+  "stale_current_records": 0,
+  "failed_cities": [],
+  "coverage": {
+    "valid_city_count": 53,
+    "current_cities_covered": 53,
+    "current_coverage_pct": 100.0,
+    "historical_expected_rows": 530,
+    "historical_actual_rows": 530,
+    "historical_coverage_pct": 100.0,
+    "forecast_status": "available",
+    "forecast_target_date": "2026-12-25",
+    "forecast_cities_covered": 53,
+    "forecast_coverage_pct": 100.0
+  },
+  "dataset_breakdown": {
+    "cities": {
+      "received": 53,
+      "accepted": 53,
+      "rejected": 0
+    },
+    "current": {
+      "received": 53,
+      "accepted": 53,
+      "rejected": 0
+    },
+    "historical": {
+      "received": 530,
+      "accepted": 530,
+      "rejected": 0
+    },
+    "forecast": {
+      "received": 53,
+      "accepted": 53,
+      "rejected": 0
+    }
+  },
+  "warning_count": 0,
+  "warnings": []
+}
