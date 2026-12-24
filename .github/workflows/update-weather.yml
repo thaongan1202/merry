@@ -1,9 +1,89 @@
-name: Weather status
-on: workflow_dispatch
-permissions: {}
+name: Update Weather Data
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "ETL mode: incremental update (current + forecast) or full pipeline"
+        required: false
+        default: "update"
+        type: choice
+        options:
+          - update
+          - full
+  # Schedule is intentionally disabled by default.
+  # Uncomment the lines below after verifying manual runs and deployment setup.
+  # schedule:
+  #   - cron: "17 * * * *" # Hourly at minute 17 UTC (off-peak)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: merrymetrics-weather-update
+  cancel-in-progress: false
+
 jobs:
-  status:
+  refresh-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      # Future work: validate fresh observations before publishing static files.
-      - run: echo "Weather automation pending implementation."
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Avoid triggering recursive runs on automated data commits
+          ref: ${{ github.ref }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements*.txt
+            constraints.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run ETL pipeline
+        env:
+          LOG_LEVEL: INFO
+        run: |
+          if [ "${{ inputs.mode }}" = "full" ]; then
+            python -m pipeline.main pipeline
+          else
+            python -m pipeline.main update
+          fi
+
+      - name: Verify exported JSON integrity
+        run: |
+          python -c "
+          import json
+          from pathlib import Path
+          required = [
+              'cities.json', 'current_weather.json', 'historical_weather.json',
+              'christmas_forecast.json', 'analytics.json', 'metadata.json', 'data_quality.json'
+          ]
+          data_dir = Path('frontend/public/data')
+          for name in required:
+              p = data_dir / name
+              assert p.exists() and p.stat().st_size > 0, f'Missing or empty: {name}'
+              json.loads(p.read_text(encoding='utf-8'))
+          dq = json.loads((data_dir / 'data_quality.json').read_text(encoding='utf-8'))
+          assert dq['status'] != 'failed', f'Data quality failed: {dq}'
+          assert dq['coverage']['valid_city_count'] >= 30, 'Below MVP city threshold'
+          print('All 7 JSON datasets verified. DQ status:', dq['status'])
+          "
+
+      - name: Commit updated static datasets if changed
+        run: |
+          if git diff --quiet -- frontend/public/data/; then
+            echo "No dataset changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data/*.json
+          git commit -m "data: refresh weather datasets [skip ci]"
+          git push
