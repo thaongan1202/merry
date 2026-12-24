@@ -26,12 +26,12 @@ interface AnalyticsPageProps {
 }
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "rgba(14, 12, 22, 0.94)",
-  border: "1px solid rgba(246, 207, 131, 0.25)",
+  backgroundColor: "rgba(28, 24, 48, 0.94)",
+  border: "1px solid rgba(246, 213, 142, 0.3)",
   borderRadius: 12,
   fontSize: 12,
-  color: "#FFF8EB",
-  boxShadow: "0 12px 32px rgba(0, 0, 0, 0.6)",
+  color: "#FFF8EE",
+  boxShadow: "0 12px 32px rgba(10, 8, 22, 0.5)",
 };
 
 export default function AnalyticsPage({
@@ -208,7 +208,7 @@ export default function AnalyticsPage({
   );
 
   return (
-    <div className="fixed inset-0 z-20 overflow-y-auto mm-scroll bg-[rgba(4,4,10,0.86)] backdrop-blur-md pt-20 pb-24 px-4 sm:px-6">
+    <div className="fixed inset-0 z-20 overflow-y-auto mm-scroll bg-[rgba(22,20,42,0.78)] backdrop-blur-md pt-20 pb-24 px-4 sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* Heading + restrained filters */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -328,7 +328,7 @@ export default function AnalyticsPage({
               onClick={() => setActiveTab(id)}
               className={`rounded-full px-4 py-1.5 font-medium transition-colors cursor-pointer ${
                 activeTab === id
-                  ? "bg-[rgba(201,24,54,0.26)] text-[var(--champagne-light)] border border-[rgba(246,207,131,0.3)]"
+                  ? "bg-[rgba(228,109,133,0.28)] text-[var(--champagne-light)] border border-[rgba(246,213,142,0.36)]"
                   : "text-[var(--text-secondary)] hover:text-[var(--warm-ivory)] border border-transparent"
               }`}
             >
@@ -470,13 +470,13 @@ export default function AnalyticsPage({
                     <Bar
                       dataKey="avg_historical_christmas_temp"
                       name="Hist. Dec 25 Mean (°C)"
-                      fill="#C91836"
+                      fill="#4EA192"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
                       dataKey="avg_current_temp"
                       name="Current Avg (°C)"
-                      fill="#F6CF83"
+                      fill="#F6D58E"
                       radius={[4, 4, 0, 0]}
                     />
                   </BarChart>
@@ -637,7 +637,7 @@ export default function AnalyticsPage({
                       <Bar
                         dataKey="anomaly_celsius"
                         name="Anomaly (°C)"
-                        fill="#FF4567"
+                        fill="#F394A7"
                         radius={[4, 4, 0, 0]}
                       />
                     </BarChart>

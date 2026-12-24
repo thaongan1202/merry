@@ -1,7 +1,7 @@
 /**
  * Centralized visual and graphics configuration for MerryMetrics.
- * Adjust colors, particle budgets, atmosphere, snow, starfield, camera motion,
- * celebration effects, and audio defaults here without touching WebGL shader logic.
+ * Theme: "Cozy Twilight Snow Globe" — twilight indigo-plum horizon, frosted pine Earth,
+ * warm fairy-light illumination, delicate glass bubble sheen, and snow-pearl atmosphere.
  */
 
 export type QualityPreset = "high" | "medium" | "low";
@@ -14,27 +14,30 @@ export type RegionalMetric =
   | "forecast_anomaly";
 
 export const PALETTE = {
-  spaceBlack: "#030308",
-  cosmicNavy: "#070914",
-  oceanDark: "#14060D",
-  deepBurgundy: "#280812",
-  landDark: "#510B1C",
-  rubyPrimary: "#C91836",
-  rubyLight: "#FF3855",
-  atmosphereRed: "#FF4567",
-  champagne: "#F6CF83",
-  champagneLight: "#FFE4AC",
-  warmIvory: "#FFF1D6",
-  snowWhite: "#F1F5FF",
-  textPrimary: "#FFF8EB",
-  textSecondary: "#B8B1BF",
-  glassBackground: "#10101A",
-  // Scientific quantitative accents (used strictly for legends/data clarity)
-  iceDeep: "#3B82F6",
-  iceBright: "#7DD3FC",
-  mintCool: "#5EEAD4",
-  amberWarm: "#F59E0B",
-  emberHot: "#EF4444",
+  // Twilight plum–indigo sky inspired by cozy winter evenings
+  spaceBlack: "#151B38",
+  cosmicNavy: "#242146",
+  twilightHorizon: "#4C2A45",
+  oceanDark: "#152344",
+  deepBurgundy: "#3A223C",
+  landDark: "#1E4D45", // Frosted velvet pine green
+  rubyPrimary: "#E46D85", // Soft cranberry berry accent (replaces harsh crimson)
+  rubyLight: "#F394A7", // Blush rose berry highlight
+  atmosphereRed: "#E8ECFF", // Soft moonlight pearl rim
+  champagne: "#F6D58E", // Warm fairy-light gold
+  champagneLight: "#FFE8B8",
+  warmIvory: "#FFF6E5",
+  snowWhite: "#F4F8FF",
+  pineSoft: "#4EA192",
+  textPrimary: "#FFF8EE",
+  textSecondary: "#CEC7DC",
+  glassBackground: "#1C1A30",
+  // Scientific quantitative accents (strictly preserved for data clarity)
+  iceDeep: "#60A5FA",
+  iceBright: "#93C5FD",
+  mintCool: "#6EE7B7",
+  amberWarm: "#FBBF24",
+  emberHot: "#F87171",
 } as const;
 
 export const QUALITY_PRESETS: Record<
@@ -52,62 +55,63 @@ export const QUALITY_PRESETS: Record<
   high: {
     landParticles: 85_000,
     coastParticles: 16_000,
-    shellDots: 6_400,
-    stars: 2_800,
-    snowFlakes: 110,
+    shellDots: 5_200,
+    stars: 2_600,
+    snowFlakes: 130,
     maxDpr: 2.0,
-    orbitalNodes: 44,
+    orbitalNodes: 40,
   },
   medium: {
     landParticles: 45_000,
     coastParticles: 9_000,
-    shellDots: 4_000,
-    stars: 1_800,
-    snowFlakes: 70,
+    shellDots: 3_600,
+    stars: 1_700,
+    snowFlakes: 85,
     maxDpr: 1.5,
-    orbitalNodes: 30,
+    orbitalNodes: 26,
   },
   low: {
     landParticles: 20_000,
     coastParticles: 4_500,
-    shellDots: 2_200,
-    stars: 1_000,
-    snowFlakes: 40,
+    shellDots: 2_000,
+    stars: 950,
+    snowFlakes: 48,
     maxDpr: 1.25,
-    orbitalNodes: 18,
+    orbitalNodes: 16,
   },
 };
 
 export const GLOBE_VISUAL = {
   radius: 1.0,
   shellRadius: 1.032,
+  glassRadius: 1.115, // Translucent snow-globe crystal dome
   haloRadius: 1.24,
   oceanColor: PALETTE.oceanDark,
   landTintColor: PALETTE.landDark,
-  deepShadowColor: "#08030A",
+  deepShadowColor: "#0D152E",
   rubyColor: PALETTE.rubyPrimary,
   rubyLightColor: PALETTE.rubyLight,
   atmosphereColor: PALETTE.atmosphereRed,
-  atmosphereIntensity: 0.48,
-  rimGoldColor: PALETTE.champagne,
-  coastLineColor: "#F04064",
-  borderLineColor: "#D93B5E",
-  borderOpacityBase: 0.44,
-  borderOpacityClose: 0.82,
-  coastOpacityBase: 0.72,
-  coastOpacityClose: 0.94,
+  atmosphereIntensity: 0.42,
+  rimGoldColor: PALETTE.champagneLight,
+  coastLineColor: "#F8DCA0", // Soft fairy-gold coastlines
+  borderLineColor: "#A6CCC6", // Gentle frosty sage borders
+  borderOpacityBase: 0.42,
+  borderOpacityClose: 0.78,
+  coastOpacityBase: 0.68,
+  coastOpacityClose: 0.92,
   particleBaseSize: 0.0125,
-  cameraDefaultDistance: 3.65, // Frames globe cleanly (~72-76% of desktop viewport height, zero nav overlap)
+  cameraDefaultDistance: 3.65,
   cameraMinDistance: 1.48,
   cameraMaxDistance: 5.4,
   cameraFocusDistance: 2.15,
   cameraRegionalDistance: 2.45,
   cameraFov: 40,
   cameraTransitionMs: 1150,
-  autoRotateSpeed: 0.045, // radians/sec (slow, elegant ~140s full orbit)
+  autoRotateSpeed: 0.042,
   defaultLat: 24,
   defaultLng: 18,
-  selectedOffsetLng: 10, // Subtle frame shift so right glass panel never covers selected city
+  selectedOffsetLng: 10,
 } as const;
 
 export const MARKER_VISUAL = {
@@ -115,16 +119,16 @@ export const MARKER_VISUAL = {
   celebratingColor: PALETTE.champagneLight,
   snowingColor: PALETTE.snowWhite,
   selectedColor: PALETTE.warmIvory,
-  missingColor: "#6B6472",
-  baseSize: 0.044, // Delicate orbital jewels when rendering ~200+ countries
+  missingColor: "#7E7890",
+  baseSize: 0.046,
   selectedSize: 0.115,
   surfaceOffset: 0.011,
 } as const;
 
 export const SNOW_VISUAL = {
-  defaultIntensity: "low" as SnowIntensity,
-  driftSpeedMultiplier: 1.0,
-  maxOpacity: 0.58,
+  defaultIntensity: "normal" as SnowIntensity,
+  driftSpeedMultiplier: 0.92,
+  maxOpacity: 0.72,
 } as const;
 
 export interface AudioTrack {
@@ -168,7 +172,7 @@ export const CELEBRATION_VISUAL = {
   burstParticleCount: 48,
 } as const;
 
-// Scientifically meaningful quantitative temperature scale (cool blue -> warm ivory/amber -> ember)
+// Scientifically meaningful quantitative temperature scale
 export const TEMPERATURE_SCALE = [
   { max: -10, color: "#60a5fa", label: "< -10°C" },
   { max: 0, color: "#38bdf8", label: "-10 to 0°C" },
@@ -187,11 +191,11 @@ export const SNOWFALL_COLORS = {
 } as const;
 
 export const ANOMALY_SCALE = [
-  { label: "< -2°C (much colder)", color: "#38bdf8" },
-  { label: "-2 to -0.5°C (colder)", color: "#7dd3fc" },
-  { label: "-0.5 to +0.5°C (near avg)", color: "#b8b1bf" },
-  { label: "+0.5 to +2°C (warmer)", color: "#f6cf83" },
-  { label: "> +2°C (much warmer)", color: "#ff4567" },
+  { label: "< -2°C (much colder)", color: "#60a5fa" },
+  { label: "-2 to -0.5°C (colder)", color: "#93c5fd" },
+  { label: "-0.5 to +0.5°C (near avg)", color: "#cec7dc" },
+  { label: "+0.5 to +2°C (warmer)", color: "#f6d58e" },
+  { label: "> +2°C (much warmer)", color: "#f394a7" },
 ] as const;
 
 export const PLAYBACK_SPEEDS = [

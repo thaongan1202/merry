@@ -29,6 +29,8 @@ import {
   LAND_PARTICLES_VERTEX,
   SHELL_DOTS_FRAGMENT,
   SHELL_DOTS_VERTEX,
+  SNOW_GLOBE_GLASS_FRAGMENT,
+  SNOW_GLOBE_GLASS_VERTEX,
   STARFIELD_FRAGMENT,
   STARFIELD_VERTEX,
 } from "./shaders";
@@ -117,6 +119,7 @@ export class ChristmasEarthEngine {
   private surfaceMat: THREE.ShaderMaterial;
   private particleMat: THREE.ShaderMaterial;
   private shellMat: THREE.ShaderMaterial;
+  private glassMat: THREE.ShaderMaterial;
   private atmoMat: THREE.ShaderMaterial;
   private coastMat: THREE.LineBasicMaterial;
   private borderMat: THREE.LineBasicMaterial;
@@ -380,7 +383,22 @@ export class ChristmasEarthEngine {
     );
     this.globeGroup.add(shellDots);
 
-    // 6. Soft BackSide Fresnel atmospheric halo
+    // 6. Translucent crystal snow-globe glass dome (soft pearly rim + upper-left highlight arc)
+    const glassGeo = new THREE.SphereGeometry(GLOBE_VISUAL.glassRadius, 64, 48);
+    this.glassMat = new THREE.ShaderMaterial({
+      vertexShader: SNOW_GLOBE_GLASS_VERTEX,
+      fragmentShader: SNOW_GLOBE_GLASS_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uReveal: { value: this.revealProgress },
+      },
+    });
+    this.globeGroup.add(new THREE.Mesh(glassGeo, this.glassMat));
+
+    // 7. Soft BackSide Fresnel atmospheric halo (moonlight-pearl & warm champagne mist)
     const haloGeo = new THREE.SphereGeometry(GLOBE_VISUAL.haloRadius, 48, 32);
     this.atmoMat = new THREE.ShaderMaterial({
       vertexShader: ATMOSPHERE_VERTEX,
@@ -391,26 +409,26 @@ export class ChristmasEarthEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uColorRuby: { value: new THREE.Color(GLOBE_VISUAL.atmosphereColor) },
-        uColorGold: { value: new THREE.Color(PALETTE.champagne) },
+        uColorGold: { value: new THREE.Color(PALETTE.champagneLight) },
         uIntensity: { value: GLOBE_VISUAL.atmosphereIntensity },
         uReveal: { value: this.revealProgress },
       },
     });
     this.globeGroup.add(new THREE.Mesh(haloGeo, this.atmoMat));
 
-    // 7. Subtle orbital constellation nodes & lines
+    // 8. Subtle orbital constellation nodes & lines (soft lavender-gold)
     this.orbitalNodeMat = new THREE.PointsMaterial({
       color: new THREE.Color(PALETTE.champagneLight),
       size: 0.014,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.38,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     this.orbitalLineMat = new THREE.LineBasicMaterial({
-      color: new THREE.Color("#C95C78"),
+      color: new THREE.Color("#C9C0E8"),
       transparent: true,
-      opacity: 0.085,
+      opacity: 0.08,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -527,11 +545,11 @@ export class ChristmasEarthEngine {
 
       const horizonAlpha = Math.min(1, (facing - 0.22) / 0.45);
       const alpha = (0.46 + 0.26 * zoomNorm) * horizonAlpha * fadeReveal;
-      // Soft dark halo for instant readability over bright ruby/champagne particles
+      // Soft twilight halo outline for instant readability over fairy lights
       ctx.lineWidth = 2.6;
-      ctx.strokeStyle = `rgba(3, 3, 8, ${alpha * 0.9})`;
+      ctx.strokeStyle = `rgba(18, 20, 44, ${alpha * 0.92})`;
       ctx.strokeText(text, sx, sy);
-      ctx.fillStyle = `rgba(255, 241, 214, ${alpha})`;
+      ctx.fillStyle = `rgba(255, 248, 232, ${alpha})`;
       ctx.fillText(text, sx, sy);
     }
   }
@@ -765,6 +783,7 @@ export class ChristmasEarthEngine {
         phase: (data.lat * 13.7 + data.lng * 7.3) % 6.283,
         baseScale: data.size,
         pulse: data.isSelected || data.isCelebrating || data.isSnowing,
+        isCelebrating: data.isCelebrating,
       };
       this.markersGroup.add(sprite);
       this.markerSprites.push(sprite);
@@ -1250,6 +1269,7 @@ export class ChristmasEarthEngine {
     this.particleMat.uniforms.uZoomFactor.value = zoomNorm;
     this.shellMat.uniforms.uTime.value = this.elapsed;
     this.shellMat.uniforms.uReveal.value = this.revealProgress;
+    this.glassMat.uniforms.uReveal.value = this.revealProgress;
     this.atmoMat.uniforms.uReveal.value = this.revealProgress;
     this.starMat.uniforms.uTime.value = this.elapsed;
 
@@ -1278,6 +1298,15 @@ export class ChristmasEarthEngine {
                   0.5 * Math.sin(this.elapsed * 2.3 + sprite.userData.phase))
             : 1;
         sprite.scale.setScalar(sprite.userData.baseScale * zoomScale * pulse);
+        // Cozy fairy-light twinkle cycling on cities currently celebrating Dec 25
+        if (sprite.userData.isCelebrating && !this.reducedMotion) {
+          const cycle =
+            (this.elapsed * 0.45 + sprite.userData.phase / 6.283) % 1;
+          const mat = sprite.material;
+          if (cycle < 0.33) mat.color.set(PALETTE.champagneLight);
+          else if (cycle < 0.66) mat.color.set(PALETTE.snowWhite);
+          else mat.color.set(PALETTE.rubyLight);
+        }
       }
     }
     for (const ring of this.markerRingSelected) {
@@ -1427,6 +1456,7 @@ export class ChristmasEarthEngine {
     this.surfaceMat.dispose();
     this.particleMat.dispose();
     this.shellMat.dispose();
+    this.glassMat.dispose();
     this.atmoMat.dispose();
     this.coastMat.dispose();
     this.borderMat.dispose();

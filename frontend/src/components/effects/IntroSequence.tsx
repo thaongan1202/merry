@@ -56,7 +56,7 @@ export default function IntroSequence({
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-opacity duration-1000 ${
         stage === "fading"
           ? "pointer-events-none opacity-0"
-          : "bg-[rgba(3,3,8,0.62)] opacity-100"
+          : "bg-[rgba(22,26,56,0.48)] opacity-100"
       }`}
     >
       <div className="flex flex-col items-center gap-3 px-6 text-center">

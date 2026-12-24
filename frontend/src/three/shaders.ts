@@ -57,25 +57,26 @@ export const EARTH_SURFACE_FRAGMENT = /* glsl */ `
     float backFill = max(dot(N, normalize(vec3(-0.7, -0.35, -0.5))), 0.0);
     float shade = 0.42 + 0.68 * pow(ndl, 1.25) + 0.14 * backFill;
 
-    // Fresnel ruby + subtle warm champagne rim near silhouette
+    // Fresnel moonlight-lavender + subtle warm champagne rim near silhouette
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
     float warmSide = pow(max(dot(N, normalize(vec3(0.85, 0.45, 0.5))), 0.0), 2.0);
-    vec3 rimColor = mix(uRimRuby, uRimGold, warmSide * 0.45);
+    vec3 twilightRim = mix(uRimRuby, vec3(0.68, 0.74, 0.96), 0.62);
+    vec3 rimColor = mix(twilightRim, uRimGold, warmSide * 0.35);
 
-    // Subtle latitude/longitude graticule engraved on the dark ocean
+    // Subtle warm champagne graticule engraved gently on the indigo ocean
     float latDeg = lat * (180.0 / PI);
     float lngDeg = lng * (180.0 / PI);
     float gLat = 1.0 - smoothstep(0.0, 0.35, abs(mod(latDeg + 15.0, 30.0) - 15.0));
     float gLng = 1.0 - smoothstep(0.0, 0.35, abs(mod(lngDeg + 15.0, 30.0) - 15.0));
-    float graticule = max(gLat, gLng) * (1.0 - land * 0.7) * 0.065;
+    float graticule = max(gLat, gLng) * (1.0 - land * 0.7) * 0.055;
 
     vec3 color = baseColor * shade;
-    color += rimColor * fresnel * (0.62 + 0.3 * land);
-    color += vec3(0.75, 0.25, 0.35) * graticule;
-    // Soft luminous lift along land edges near light source
-    color += uRimRuby * land * pow(ndl, 1.6) * 0.12;
+    color += rimColor * fresnel * (0.28 + 0.16 * land);
+    color += vec3(0.86, 0.88, 0.96) * graticule;
+    // Soft luminous pine-gold lift near light source
+    color += uRimGold * land * pow(ndl, 1.8) * 0.09;
 
-    color *= mix(0.25, 1.0, uReveal);
+    color *= mix(0.28, 1.0, uReveal);
     gl_FragColor = vec4(color, 1.0);
   }
 `;
@@ -221,7 +222,60 @@ export const ATMOSPHERE_FRAGMENT = /* glsl */ `
     float glow = innerPeak * uIntensity * uReveal;
     float warm = pow(max(dot(N, normalize(vec3(0.8, 0.45, 0.35))), 0.0), 1.8);
     vec3 col = mix(uColorRuby, uColorGold, warm * 0.25);
-    gl_FragColor = vec4(col, clamp(glow, 0.0, 0.28));
+    gl_FragColor = vec4(col, clamp(glow, 0.0, 0.24));
+  }
+`;
+
+/**
+ * Translucent crystal snow-globe dome shader:
+ * Soft pearly Fresnel edge + curved upper-left specular reflection highlight
+ * + delicate twilight-rose lower bounce sheen, evoking a cozy glass snow globe.
+ */
+export const SNOW_GLOBE_GLASS_VERTEX = /* glsl */ `
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const SNOW_GLOBE_GLASS_FRAGMENT = /* glsl */ `
+  uniform float uReveal;
+  varying vec3 vNormalView;
+  varying vec3 vViewPos;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vec3 N = normalize(vNormalView);
+    vec3 V = normalize(vViewPos);
+    float ndv = max(dot(N, V), 0.0);
+
+    // Delicate crystal glass rim
+    float rim = pow(1.0 - ndv, 3.2);
+    float outerLip = smoothstep(0.0, 0.14, 1.0 - ndv);
+
+    // Upper-left glossy curved snow-globe reflection arc
+    vec3 L1 = normalize(vec3(-0.55, 0.62, 0.56));
+    vec3 H1 = normalize(L1 + V);
+    float specMain = pow(max(dot(N, H1), 0.0), 22.0);
+    float specSoft = pow(max(dot(N, H1), 0.0), 6.0) * 0.16;
+
+    // Subtle secondary lower-right twilight bounce
+    vec3 L2 = normalize(vec3(0.5, -0.68, 0.52));
+    float bounce = pow(max(dot(N, L2), 0.0), 4.0) * 0.12;
+
+    vec3 rimCol = vec3(0.92, 0.95, 1.0);
+    vec3 bounceCol = vec3(0.95, 0.68, 0.78);
+    vec3 col = rimCol * (rim * 0.42 + specMain * 0.52 + specSoft) + bounceCol * bounce;
+
+    float alpha = (rim * 0.26 * outerLip + specMain * 0.38 + specSoft * 0.48 + bounce * 0.38) * uReveal;
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.4));
   }
 `;
 

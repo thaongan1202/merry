@@ -1,47 +1,50 @@
 /*
- * MerryMetrics Official Design Tokens — "A Christmas Written in Lights"
- * Dark luxury ruby-and-champagne palette over deep cosmic space.
+ * MerryMetrics Official Design Tokens — "Cozy Twilight Snow Globe"
+ * Soft indigo-plum twilight sky, frosted pine Earth, warm fairy-light gold,
+ * gentle cranberry blush, and snow pearl glass panels.
  * Typography: Cormorant Garamond (display) & Manrope (interface, tabular nums).
  */
 
 :root {
   /* Official Palette */
-  --space-black: #030308;
-  --cosmic-navy: #070914;
-  --ocean-dark: #14060d;
-  --deep-burgundy: #280812;
-  --land-dark: #510b1c;
-  --ruby-primary: #c91836;
-  --ruby-light: #ff3855;
-  --atmosphere-red: #ff4567;
-  --champagne: #f6cf83;
-  --champagne-light: #ffe4ac;
-  --warm-ivory: #fff1d6;
-  --snow-white: #f1f5ff;
-  --text-primary: #fff8eb;
-  --text-secondary: #b8b1bf;
-  --glass-background: #10101a;
+  --space-black: #151b38;
+  --cosmic-navy: #242146;
+  --twilight-horizon: #4c2a45;
+  --ocean-dark: #152344;
+  --deep-burgundy: #3a223c;
+  --land-dark: #1e4d45;
+  --ruby-primary: #e46d85;
+  --ruby-light: #f394a7;
+  --atmosphere-red: #e8ecff;
+  --champagne: #f6d58e;
+  --champagne-light: #ffe8b8;
+  --warm-ivory: #fff6e5;
+  --snow-white: #f4f8ff;
+  --pine-soft: #4ea192;
+  --text-primary: #fff8ee;
+  --text-secondary: #cec7dc;
+  --glass-background: #1c1a30;
 
   /* Semantic Aliases */
   --mm-bg: var(--space-black);
-  --mm-surface: rgba(16, 16, 26, 0.72);
-  --mm-surface-solid: #0f0f19;
-  --mm-surface-elevated: rgba(24, 18, 30, 0.78);
-  --mm-surface-muted: rgba(12, 10, 18, 0.65);
-  --mm-border: rgba(246, 207, 131, 0.14);
-  --mm-border-subtle: rgba(255, 241, 214, 0.08);
-  --mm-border-strong: rgba(246, 207, 131, 0.34);
+  --mm-surface: rgba(26, 22, 44, 0.62);
+  --mm-surface-solid: #1e1a33;
+  --mm-surface-elevated: rgba(38, 30, 58, 0.68);
+  --mm-surface-muted: rgba(22, 20, 40, 0.56);
+  --mm-border: rgba(255, 240, 210, 0.16);
+  --mm-border-subtle: rgba(255, 244, 224, 0.12);
+  --mm-border-strong: rgba(246, 213, 142, 0.42);
 
   --mm-text: var(--text-primary);
   --mm-text-muted: var(--text-secondary);
-  --mm-text-subtle: rgba(184, 177, 191, 0.66);
+  --mm-text-subtle: rgba(206, 199, 220, 0.72);
 
   --mm-accent: var(--champagne);
   --mm-accent-hover: var(--champagne-light);
-  --mm-accent-soft: rgba(246, 207, 131, 0.12);
+  --mm-accent-soft: rgba(246, 213, 142, 0.15);
   --mm-ruby: var(--ruby-primary);
-  --mm-ruby-soft: rgba(201, 24, 54, 0.18);
-  --mm-success: #7ae5b2;
+  --mm-ruby-soft: rgba(228, 109, 133, 0.22);
+  --mm-success: #7fe5c0;
   --mm-warning: var(--champagne);
   --mm-danger: var(--ruby-light);
   --mm-snow: var(--snow-white);
@@ -54,11 +57,11 @@
   --mm-font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Radii & Spacing (4px / 8px system) */
+  /* Radii & Spacing */
   --mm-radius-sm: 10px;
   --mm-radius-md: 14px;
   --mm-radius-lg: 18px;
-  --mm-radius-xl: 20px;
+  --mm-radius-xl: 22px;
 
   /* Motion */
   --mm-ease: cubic-bezier(0.22, 1, 0.36, 1);

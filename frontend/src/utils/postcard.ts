@@ -21,23 +21,16 @@ export function downloadChristmasPostcard(params: {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Deep cosmic obsidian background with ruby & champagne vignette
-  const bg = ctx.createRadialGradient(
-    width * 0.72,
-    height * 0.35,
-    60,
-    width * 0.5,
-    height * 0.5,
-    width * 0.75,
-  );
-  bg.addColorStop(0, "#3b0a18");
-  bg.addColorStop(0.55, "#110812");
-  bg.addColorStop(1, "#030308");
+  // Cozy twilight plum-indigo sky background
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, "#141A38");
+  bg.addColorStop(0.5, "#2A2246");
+  bg.addColorStop(1, "#522D46");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
   // Subtle decorative border frame
-  ctx.strokeStyle = "rgba(246, 207, 131, 0.34)";
+  ctx.strokeStyle = "rgba(246, 213, 142, 0.42)";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(36, 36, width - 72, height - 72);
 
@@ -50,24 +43,24 @@ export function downloadChristmasPostcard(params: {
       48 + ((((Math.sin(i * 78.233) * 19341.123) % 1) + 1) % 1) * (height - 96);
     const r = i % 5 === 0 ? 1.8 : 1.0;
     ctx.fillStyle =
-      i % 7 === 0 ? "rgba(246, 207, 131, 0.55)" : "rgba(241, 245, 255, 0.35)";
+      i % 7 === 0 ? "rgba(255, 232, 184, 0.65)" : "rgba(244, 248, 255, 0.45)";
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Stylized glowing ruby orb accent on the right
-  const orb = ctx.createRadialGradient(910, 355, 24, 910, 355, 195);
-  orb.addColorStop(0, "rgba(255, 56, 85, 0.38)");
-  orb.addColorStop(0.55, "rgba(130, 14, 38, 0.25)");
-  orb.addColorStop(1, "rgba(20, 6, 13, 0)");
+  // Stylized crystal snow-globe orb accent on the right
+  const orb = ctx.createRadialGradient(910, 355, 20, 910, 355, 195);
+  orb.addColorStop(0, "rgba(78, 161, 146, 0.34)");
+  orb.addColorStop(0.55, "rgba(21, 35, 68, 0.42)");
+  orb.addColorStop(1, "rgba(21, 27, 56, 0)");
   ctx.fillStyle = orb;
   ctx.beginPath();
   ctx.arc(910, 355, 195, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(246, 207, 131, 0.35)";
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(232, 236, 255, 0.55)";
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(910, 355, 128, 0, Math.PI * 2);
   ctx.stroke();

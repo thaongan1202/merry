@@ -25,6 +25,7 @@ import EarthGlobe, {
   type EarthGlobeHandle,
 } from "./components/globe/EarthGlobe";
 import FloatingNav from "./components/layout/FloatingNav";
+import ArcTimeline from "./components/time-machine/ArcTimeline";
 import SettingsPopover from "./components/ui/SettingsPopover";
 import CityDetailsPanel from "./components/weather/CityDetailsPanel";
 import CitySearchModal from "./components/weather/CitySearchModal";
@@ -548,7 +549,7 @@ export default function App() {
   }, [dataset, activeYear]);
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[var(--space-black)] text-[var(--text-primary)]">
+    <div className="relative min-h-screen w-full overflow-hidden text-[var(--text-primary)]">
       {/* Persistent full-viewport 3D Christmas Earth */}
       {!loading && !error && dataset && (
         <EarthGlobe
@@ -688,7 +689,7 @@ export default function App() {
           )}
 
           {/* Subtle attribution / freshness line (desktop bottom center) */}
-          <div className="pointer-events-none fixed bottom-6 left-1/2 z-10 hidden -translate-x-1/2 xl:block text-[10px] tracking-wide text-[var(--text-secondary)]/65">
+          <div className="pointer-events-none fixed bottom-6 left-1/2 z-10 hidden -translate-x-1/2 xl:block text-[10px] tracking-wide text-[var(--text-secondary)]/85 drop-shadow-[0_1px_6px_rgba(14,12,30,0.92)]">
             Updated{" "}
             {formatUtcTimestamp(
               dataset.metadata.data_freshness.latest_observed_at,
@@ -765,207 +766,206 @@ export default function App() {
         </>
       )}
 
-      {/* TIME MACHINE floating bottom timeline */}
+      {/* TIME MACHINE — curved starry arc timeline (inspired by snow-globe advent stories) */}
       {!loading && !error && dataset && route === "time-machine" && (
         <>
           <section
             aria-label="Christmas Time Machine controls"
-            className="mm-glass mm-fade-up fixed inset-x-3 bottom-20 z-20 mx-auto max-w-3xl p-4 space-y-3 md:bottom-6"
+            className="fixed inset-x-3 bottom-20 z-20 mx-auto max-w-2xl space-y-1.5 md:bottom-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-3xl font-semibold tabular-nums text-[var(--champagne-light)]">
-                  {activeYear}
-                </span>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--text-secondary)]">
-                  December 25 · ERA5 Archive
-                </span>
-              </div>
-              <div className="flex items-center gap-1 rounded-full border border-[rgba(255,241,214,0.1)] bg-[rgba(10,9,16,0.65)] p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => setTmMode("temperature")}
-                  className={`flex items-center gap-1 rounded-full px-3 py-1 cursor-pointer transition-colors ${
-                    tmMode === "temperature"
-                      ? "bg-[rgba(201,24,54,0.3)] text-[var(--champagne-light)]"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  <Thermometer className="h-3 w-3" />
-                  Temperature
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTmMode("snowfall")}
-                  className={`flex items-center gap-1 rounded-full px-3 py-1 cursor-pointer transition-colors ${
-                    tmMode === "snowfall"
-                      ? "bg-[rgba(201,24,54,0.3)] text-[var(--champagne-light)]"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  <CloudSnow className="h-3 w-3" />
-                  Snowfall
-                </button>
-              </div>
-            </div>
+            {/* Delicate curved arc directly over the twilight horizon */}
+            <ArcTimeline
+              years={years}
+              activeIndex={yearIndex}
+              onSelectIndex={(idx) => {
+                setIsPlayingHistory(false);
+                setYearIndex(idx);
+              }}
+            />
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="mm-icon-btn !h-8 !w-8 shrink-0"
-                aria-label="Previous year"
-                disabled={yearIndex === 0}
-                onClick={() => {
-                  setIsPlayingHistory(false);
-                  setYearIndex((i) => Math.max(0, i - 1));
-                }}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                className="mm-btn mm-btn-primary !px-3 !py-1.5 text-xs shrink-0"
-                onClick={() => setIsPlayingHistory((p) => !p)}
-              >
-                {isPlayingHistory ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5" /> Pause
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5" /> Play
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                className="mm-icon-btn !h-8 !w-8 shrink-0"
-                aria-label="Next year"
-                disabled={yearIndex === years.length - 1}
-                onClick={() => {
-                  setIsPlayingHistory(false);
-                  setYearIndex((i) => Math.min(years.length - 1, i + 1));
-                }}
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+            {/* Screen-reader / keyboard synced range */}
+            <input
+              type="range"
+              min={0}
+              max={years.length - 1}
+              step={1}
+              value={yearIndex}
+              onChange={(e) => {
+                setIsPlayingHistory(false);
+                setYearIndex(Number(e.target.value));
+              }}
+              aria-label="Select historical year"
+              className="sr-only"
+            />
 
-              <div className="flex-1 px-2">
-                <input
-                  type="range"
-                  min={0}
-                  max={years.length - 1}
-                  step={1}
-                  value={yearIndex}
-                  onChange={(e) => {
-                    setIsPlayingHistory(false);
-                    setYearIndex(Number(e.target.value));
-                  }}
-                  aria-label="Select historical year"
-                  className="mm-range w-full"
-                />
-                <div className="mt-1 flex justify-between text-[9px] tabular-nums text-[var(--text-secondary)]">
-                  {years.map((yr, idx) => (
-                    <span
-                      key={yr}
-                      className={
-                        idx === yearIndex
-                          ? "text-[var(--champagne-light)] font-semibold"
-                          : ""
-                      }
-                    >
-                      {yr}
+            {/* Compact frosted control pill */}
+            <div className="mm-glass mm-fade-up flex flex-col gap-2.5 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="mm-icon-btn !h-8 !w-8 shrink-0"
+                    aria-label="Previous year"
+                    disabled={yearIndex === 0}
+                    onClick={() => {
+                      setIsPlayingHistory(false);
+                      setYearIndex((i) => Math.max(0, i - 1));
+                    }}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="mm-btn mm-btn-primary !px-3.5 !py-1.5 text-xs shrink-0"
+                    onClick={() => setIsPlayingHistory((p) => !p)}
+                  >
+                    {isPlayingHistory ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5" /> Pause
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5" /> Play
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="mm-icon-btn !h-8 !w-8 shrink-0"
+                    aria-label="Next year"
+                    disabled={yearIndex === years.length - 1}
+                    onClick={() => {
+                      setIsPlayingHistory(false);
+                      setYearIndex((i) => Math.min(years.length - 1, i + 1));
+                    }}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <div className="ml-1 flex items-baseline gap-2">
+                    <span className="font-display text-2xl font-semibold tabular-nums text-[var(--champagne-light)]">
+                      {activeYear}
                     </span>
-                  ))}
+                    <span className="hidden sm:inline text-[10px] uppercase tracking-[0.18em] text-[var(--text-secondary)]">
+                      Dec 25 · ERA5
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-0.5 rounded-full border border-[rgba(255,244,224,0.14)] bg-[rgba(20,18,36,0.55)] p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setTmMode("temperature")}
+                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
+                        tmMode === "temperature"
+                          ? "bg-[rgba(228,109,133,0.34)] text-[var(--champagne-light)]"
+                          : "text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <Thermometer className="h-3 w-3" />
+                      Temp
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTmMode("snowfall")}
+                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 cursor-pointer transition-colors ${
+                        tmMode === "snowfall"
+                          ? "bg-[rgba(228,109,133,0.34)] text-[var(--champagne-light)]"
+                          : "text-[var(--text-secondary)]"
+                      }`}
+                    >
+                      <CloudSnow className="h-3 w-3" />
+                      Snow
+                    </button>
+                  </div>
+                  <select
+                    value={speedMs}
+                    onChange={(e) => setSpeedMs(Number(e.target.value))}
+                    aria-label="Playback speed"
+                    className="mm-select !w-auto !py-1 text-xs hidden sm:block"
+                  >
+                    {PLAYBACK_SPEEDS.map((s) => (
+                      <option key={s.label} value={s.ms}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="mm-icon-btn !h-8 !w-8 shrink-0 hidden sm:inline-flex"
+                    aria-label="Reset timeline"
+                    onClick={() => {
+                      setIsPlayingHistory(false);
+                      setYearIndex(0);
+                    }}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
 
-              <select
-                value={speedMs}
-                onChange={(e) => setSpeedMs(Number(e.target.value))}
-                aria-label="Playback speed"
-                className="mm-select !w-auto !py-1 text-xs hidden sm:block"
-              >
-                {PLAYBACK_SPEEDS.map((s) => (
-                  <option key={s.label} value={s.ms}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="mm-icon-btn !h-8 !w-8 shrink-0 hidden sm:inline-flex"
-                aria-label="Reset timeline"
-                onClick={() => {
-                  setIsPlayingHistory(false);
-                  setYearIndex(0);
-                }}
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(255,241,214,0.08)] pt-2 text-[10px] text-[var(--text-secondary)]">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {tmMode === "temperature" ? (
-                  TEMPERATURE_SCALE.map((b) => (
-                    <span
-                      key={b.label}
-                      className="inline-flex items-center gap-1"
-                    >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(255,244,224,0.1)] pt-2 text-[10px] text-[var(--text-secondary)]">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {tmMode === "temperature" ? (
+                    TEMPERATURE_SCALE.map((b) => (
                       <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: b.color }}
-                      />
-                      {b.label}
-                    </span>
-                  ))
-                ) : (
-                  <>
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: SNOWFALL_COLORS.none }}
-                      />
-                      0 cm
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: SNOWFALL_COLORS.light }}
-                      />
-                      &lt; 1 cm
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: SNOWFALL_COLORS.moderate }}
-                      />
-                      1–5 cm
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: SNOWFALL_COLORS.heavy }}
-                      />
-                      &ge; 5 cm
-                    </span>
-                  </>
+                        key={b.label}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: b.color }}
+                        />
+                        {b.label}
+                      </span>
+                    ))
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: SNOWFALL_COLORS.none }}
+                        />
+                        0 cm
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: SNOWFALL_COLORS.light }}
+                        />
+                        &lt; 1 cm
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: SNOWFALL_COLORS.moderate }}
+                        />
+                        1–5 cm
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: SNOWFALL_COLORS.heavy }}
+                        />
+                        &ge; 5 cm
+                      </span>
+                    </>
+                  )}
+                </div>
+                {tmSummary && (
+                  <span className="tabular-nums text-[var(--warm-ivory)]">
+                    Avg {formatTemp(tmSummary.avg)} · Snow {tmSummary.snowDays}/
+                    {tmSummary.snowValid} (
+                    {formatPercent(
+                      tmSummary.snowValid > 0
+                        ? tmSummary.snowDays / tmSummary.snowValid
+                        : null,
+                      0,
+                    )}
+                    )
+                  </span>
                 )}
               </div>
-              {tmSummary && (
-                <span className="tabular-nums text-[var(--warm-ivory)]">
-                  Avg {formatTemp(tmSummary.avg)} · Snow {tmSummary.snowDays}/
-                  {tmSummary.snowValid} (
-                  {formatPercent(
-                    tmSummary.snowValid > 0
-                      ? tmSummary.snowDays / tmSummary.snowValid
-                      : null,
-                    0,
-                  )}
-                  )
-                </span>
-              )}
             </div>
           </section>
 

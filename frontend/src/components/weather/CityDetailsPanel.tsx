@@ -88,7 +88,7 @@ export default function CityDetailsPanel({
       aria-label={`${city.city} weather details`}
       className="mm-glass mm-fade-up fixed z-20 flex flex-col overflow-hidden
                  inset-x-3 bottom-20 max-h-[56vh]
-                 md:inset-x-auto md:bottom-auto md:right-6 md:top-20 md:w-[344px] md:max-h-[calc(100vh-112px)]"
+                 md:inset-x-auto md:bottom-auto md:right-[74px] md:top-20 md:w-[344px] md:max-h-[calc(100vh-112px)]"
     >
       {/* Drag indicator on mobile */}
       <div className="md:hidden flex justify-center pt-2">
@@ -126,7 +126,7 @@ export default function CityDetailsPanel({
         </div>
 
         {/* Hero weather readout — inspired by dark obsidian weather cards */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[rgba(255,241,214,0.06)] bg-[rgba(255,241,214,0.025)] px-4 py-3.5">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[rgba(255,244,224,0.1)] bg-[rgba(255,244,224,0.05)] px-4 py-3.5">
           <div className="flex items-center gap-3">
             <WeatherIcon code={displayWeatherCode} size={50} />
             <div>
@@ -190,7 +190,7 @@ export default function CityDetailsPanel({
         </div>
 
         {/* Christmas Countdown */}
-        <div className="rounded-2xl border border-[rgba(246,207,131,0.2)] bg-[linear-gradient(135deg,rgba(201,24,54,0.16),rgba(246,207,131,0.06))] px-4 py-3">
+        <div className="rounded-2xl border border-[rgba(246,213,142,0.28)] bg-[linear-gradient(135deg,rgba(228,109,133,0.2),rgba(78,161,146,0.16))] px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.2em] text-[var(--champagne)]">
             {countdown.isChristmasDay
               ? "Local Christmas Status"

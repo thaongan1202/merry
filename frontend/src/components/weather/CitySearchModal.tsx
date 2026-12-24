@@ -80,7 +80,7 @@ export default function CitySearchModal({
       role="dialog"
       aria-modal="true"
       aria-label="Find My Christmas city search"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(3,3,8,0.68)] px-4 pt-20 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgba(20,22,48,0.62)] px-4 pt-20 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
@@ -136,8 +136,8 @@ export default function CitySearchModal({
                       }}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer ${
                         selected
-                          ? "bg-[rgba(201,24,54,0.2)] border border-[rgba(246,207,131,0.3)]"
-                          : "hover:bg-[rgba(255,241,214,0.05)] border border-transparent"
+                          ? "bg-[rgba(228,109,133,0.24)] border border-[rgba(246,213,142,0.36)]"
+                          : "hover:bg-[rgba(255,244,224,0.06)] border border-transparent"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">

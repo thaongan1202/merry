@@ -144,10 +144,11 @@ function buildLandParticlesGeometry(
   const preset = QUALITY_PRESETS[quality];
   const rng = createSeededRng(20261225);
 
-  const deepBurgundy = new THREE.Color("#6B1228");
-  const ruby = new THREE.Color(PALETTE.rubyPrimary);
-  const rubyLight = new THREE.Color(PALETTE.rubyLight);
-  const rose = new THREE.Color("#FF6B8A");
+  // Cozy Twilight Snow Globe palette: frosted pine, mint shimmer, fairy gold, snow pearl & soft cranberry
+  const deepPine = new THREE.Color("#235D53");
+  const softPine = new THREE.Color("#3D8A7B");
+  const frostMint = new THREE.Color("#88CBC0");
+  const cranberry = new THREE.Color("#EC869A");
   const champagne = new THREE.Color(PALETTE.champagne);
   const ivory = new THREE.Color(PALETTE.warmIvory);
 
@@ -162,18 +163,14 @@ function buildLandParticlesGeometry(
   const tmpCol = new THREE.Color();
   let written = 0;
 
-  // 1. Uniform spherical area sampling (pole-corrected via asin(2*u - 1)) over land mask.
-  // Land covers ~29% of Earth -> cap attempts generously so we hit budget reliably.
   const maxAttempts = preset.landParticles * 5;
   for (let i = 0; i < maxAttempts && written < preset.landParticles; i++) {
     const u = rng() * 2 - 1;
     const lat = (Math.asin(u) * 180) / Math.PI;
-    // Skip deep uninhabited Antarctic interior slightly to keep focus balanced
     if (lat < -62 && rng() < 0.72) continue;
     const lng = rng() * 360 - 180;
     if (!isLandPixel(pixels, lat, lng)) continue;
 
-    // Slight radial sparkle variation for subtle volumetric depth
     const radius = GLOBE_VISUAL.radius + 0.004 + rng() * 0.004;
     latLngToVector3(lat, lng, radius, tmpPos);
 
@@ -181,28 +178,31 @@ function buildLandParticlesGeometry(
     positions[written * 3 + 1] = tmpPos.y;
     positions[written * 3 + 2] = tmpPos.z;
 
-    // Color stratification: mostly burgundy/ruby, ~18% bright rose, ~6% warm champagne sparkles
     const roll = rng();
-    if (roll > 0.965) {
-      tmpCol.copy(ivory).lerp(champagne, rng() * 0.55);
-      sizes[written] = 0.014 + rng() * 0.013;
+    if (roll > 0.945) {
+      tmpCol.copy(ivory).lerp(champagne, rng() * 0.5);
+      sizes[written] = 0.015 + rng() * 0.013;
       brightness[written] = 0.92 + rng() * 0.08;
-    } else if (roll > 0.9) {
-      tmpCol.copy(champagne).lerp(rubyLight, rng() * 0.35);
+    } else if (roll > 0.86) {
+      tmpCol.copy(champagne).lerp(ivory, rng() * 0.35);
       sizes[written] = 0.011 + rng() * 0.01;
       brightness[written] = 0.78 + rng() * 0.22;
-    } else if (roll > 0.68) {
-      tmpCol.copy(rubyLight).lerp(rose, rng() * 0.45);
+    } else if (roll > 0.79) {
+      tmpCol.copy(cranberry).lerp(champagne, rng() * 0.25);
+      sizes[written] = 0.011 + rng() * 0.009;
+      brightness[written] = 0.72 + rng() * 0.25;
+    } else if (roll > 0.55) {
+      tmpCol.copy(frostMint).lerp(ivory, rng() * 0.22);
       sizes[written] = 0.0085 + rng() * 0.007;
-      brightness[written] = 0.58 + rng() * 0.35;
-    } else if (roll > 0.28) {
-      tmpCol.copy(ruby).lerp(rubyLight, rng() * 0.35);
+      brightness[written] = 0.55 + rng() * 0.3;
+    } else if (roll > 0.24) {
+      tmpCol.copy(softPine).lerp(frostMint, rng() * 0.4);
       sizes[written] = 0.007 + rng() * 0.006;
-      brightness[written] = 0.38 + rng() * 0.35;
+      brightness[written] = 0.42 + rng() * 0.3;
     } else {
-      tmpCol.copy(deepBurgundy).lerp(ruby, rng() * 0.45);
+      tmpCol.copy(deepPine).lerp(softPine, rng() * 0.45);
       sizes[written] = 0.006 + rng() * 0.0045;
-      brightness[written] = 0.22 + rng() * 0.28;
+      brightness[written] = 0.28 + rng() * 0.25;
     }
 
     colors[written * 3] = tmpCol.r;
@@ -212,8 +212,6 @@ function buildLandParticlesGeometry(
     written++;
   }
 
-  // 2. Extra bright micro-lights sprinkled along Natural Earth coastlines
-  // for crisp silhouette legibility (inspired by the reference recording).
   const flattenedSegs: Array<[number, number, number, number]> = [];
   for (const line of coastMultiLines) {
     for (let i = 1; i < line.length; i++) {
@@ -235,11 +233,13 @@ function buildLandParticlesGeometry(
       positions[written * 3 + 1] = tmpPos.y;
       positions[written * 3 + 2] = tmpPos.z;
 
-      const goldMix = rng();
-      if (goldMix > 0.72) {
-        tmpCol.copy(champagne).lerp(ivory, rng() * 0.4);
+      const mixRoll = rng();
+      if (mixRoll > 0.45) {
+        tmpCol.copy(champagne).lerp(ivory, rng() * 0.5);
+      } else if (mixRoll > 0.16) {
+        tmpCol.copy(frostMint).lerp(ivory, rng() * 0.6);
       } else {
-        tmpCol.copy(rubyLight).lerp(rose, rng() * 0.5);
+        tmpCol.copy(cranberry).lerp(ivory, rng() * 0.35);
       }
       colors[written * 3] = tmpCol.r;
       colors[written * 3 + 1] = tmpCol.g;

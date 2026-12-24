@@ -63,9 +63,9 @@ function BrandStar() {
       />
       <defs>
         <linearGradient id="mm-brand-grad" x1="2" y1="2" x2="22" y2="22">
-          <stop offset="0%" stopColor="#FFE4AC" />
-          <stop offset="65%" stopColor="#F6CF83" />
-          <stop offset="100%" stopColor="#C91836" />
+          <stop offset="0%" stopColor="#FFF6E5" />
+          <stop offset="60%" stopColor="#FFE4AC" />
+          <stop offset="100%" stopColor="#E46D85" />
         </linearGradient>
       </defs>
     </svg>
@@ -89,7 +89,7 @@ export default function FloatingNav({
         <button
           type="button"
           onClick={() => onNavigate("explore")}
-          className="pointer-events-auto flex items-center gap-2.5 text-left cursor-pointer group"
+          className="pointer-events-auto flex items-center gap-2.5 text-left cursor-pointer group drop-shadow-[0_1px_10px_rgba(16,14,34,0.88)]"
         >
           <BrandStar />
           <div className="leading-none">
@@ -105,7 +105,7 @@ export default function FloatingNav({
         {/* Top-center compact glass navigation (desktop/tablet) */}
         <nav
           aria-label="Primary navigation"
-          className="pointer-events-auto hidden md:flex items-center gap-1 rounded-full border border-[rgba(255,241,214,0.09)] bg-[rgba(14,12,22,0.58)] p-1 backdrop-blur-xl"
+          className="pointer-events-auto hidden md:flex items-center gap-1 rounded-full border border-[rgba(255,244,224,0.16)] bg-[rgba(34,28,54,0.54)] p-1 backdrop-blur-xl"
         >
           {NAV_ITEMS.map(({ route, label }) => {
             const active = activeRoute === route;
@@ -117,7 +117,7 @@ export default function FloatingNav({
                 aria-current={active ? "page" : undefined}
                 className={`relative rounded-full px-4 py-1.5 text-xs font-medium tracking-[0.04em] transition-all cursor-pointer ${
                   active
-                    ? "text-[var(--champagne-light)] bg-[rgba(201,24,54,0.22)]"
+                    ? "text-[var(--champagne-light)] bg-[rgba(228,109,133,0.26)]"
                     : "text-[var(--text-secondary)] hover:text-[var(--warm-ivory)]"
                 }`}
               >
@@ -176,7 +176,7 @@ export default function FloatingNav({
       {/* Mobile bottom floating navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-2xl border border-[rgba(255,241,214,0.12)] bg-[rgba(12,10,18,0.82)] px-2 py-2 backdrop-blur-xl pb-safe"
+        className="md:hidden fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-2xl border border-[rgba(255,244,224,0.16)] bg-[rgba(30,24,50,0.8)] px-2 py-2 backdrop-blur-xl pb-safe"
       >
         {NAV_ITEMS.map(({ route, shortLabel, icon: Icon }) => {
           const active = activeRoute === route;

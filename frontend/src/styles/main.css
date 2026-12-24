@@ -8,18 +8,25 @@
     min-height: 100%;
     height: 100%;
     margin: 0;
+    /* Cozy twilight winter sky gradient inspired by storybook snow globes */
     background:
       radial-gradient(
-        ellipse 80% 60% at 50% 45%,
-        rgba(40, 8, 18, 0.42),
-        transparent 70%
+        ellipse 90% 55% at 50% 108%,
+        rgba(122, 62, 92, 0.55),
+        transparent 68%
       ),
       radial-gradient(
-        ellipse 90% 80% at 20% 10%,
-        rgba(16, 14, 34, 0.55),
+        ellipse 70% 50% at 18% 12%,
+        rgba(62, 74, 132, 0.42),
         transparent 65%
       ),
-      var(--space-black);
+      linear-gradient(
+        180deg,
+        #141a38 0%,
+        #232046 42%,
+        #3a2442 78%,
+        #522d46 100%
+      );
     color: var(--text-primary);
     font-family: var(--mm-font-sans);
     -webkit-font-smoothing: antialiased;
@@ -33,7 +40,7 @@
   }
 
   ::selection {
-    background: rgba(201, 24, 54, 0.42);
+    background: rgba(228, 109, 133, 0.42);
     color: var(--warm-ivory);
   }
 
@@ -54,48 +61,51 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Luxury frosted obsidian glass panels */
+/* Soft frosted twilight glass panels */
 .mm-glass {
   background: linear-gradient(
     165deg,
-    rgba(22, 16, 28, 0.72) 0%,
-    rgba(11, 10, 18, 0.8) 100%
+    rgba(30, 25, 52, 0.88) 0%,
+    rgba(19, 17, 36, 0.92) 100%
   );
-  border: 1px solid var(--mm-border-subtle);
-  border-radius: var(--mm-radius-lg);
-  backdrop-filter: blur(20px) saturate(130%);
-  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border: 1px solid rgba(255, 244, 224, 0.16);
+  border-radius: var(--mm-radius-xl);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
   box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 241, 214, 0.08);
+    0 20px 50px rgba(10, 8, 22, 0.55),
+    inset 0 1px 0 rgba(255, 248, 232, 0.18);
 }
 
 .mm-glass-soft {
-  background: rgba(14, 12, 22, 0.56);
-  border: 1px solid rgba(255, 241, 214, 0.08);
+  background: rgba(24, 20, 44, 0.82);
+  border: 1px solid rgba(255, 244, 224, 0.14);
   border-radius: var(--mm-radius-md);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 8px 24px rgba(10, 8, 22, 0.36),
+    inset 0 1px 0 rgba(255, 248, 232, 0.12);
 }
 
 .mm-card {
   background: linear-gradient(
     165deg,
-    rgba(18, 14, 24, 0.76) 0%,
-    rgba(10, 9, 16, 0.84) 100%
+    rgba(32, 28, 54, 0.82) 0%,
+    rgba(20, 18, 38, 0.88) 100%
   );
-  border: 1px solid var(--mm-border-subtle);
+  border: 1px solid rgba(255, 244, 224, 0.13);
   border-radius: var(--mm-radius-lg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 241, 214, 0.05);
+    0 12px 32px rgba(10, 8, 22, 0.4),
+    inset 0 1px 0 rgba(255, 248, 232, 0.12);
 }
 
 .mm-card-elevated {
-  background: rgba(255, 241, 214, 0.035);
-  border: 1px solid rgba(255, 241, 214, 0.07);
+  background: rgba(255, 244, 224, 0.055);
+  border: 1px solid rgba(255, 244, 224, 0.1);
   border-radius: var(--mm-radius-md);
 }
 
@@ -104,11 +114,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border-radius: var(--mm-radius-sm);
-  border: 1px solid rgba(255, 241, 214, 0.1);
-  background: rgba(20, 16, 28, 0.62);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 244, 224, 0.16);
+  background: rgba(40, 34, 62, 0.58);
   color: var(--text-primary);
-  padding: 0.45rem 0.8rem;
+  padding: 0.45rem 0.85rem;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -121,7 +131,7 @@
 
 .mm-btn:hover:not(:disabled) {
   border-color: var(--mm-border-strong);
-  background: rgba(246, 207, 131, 0.1);
+  background: rgba(246, 213, 142, 0.16);
   color: var(--warm-ivory);
 }
 
@@ -137,37 +147,37 @@
 .mm-btn-primary {
   background: linear-gradient(
     135deg,
-    rgba(201, 24, 54, 0.9),
-    rgba(145, 16, 40, 0.92)
+    rgba(228, 109, 133, 0.92),
+    rgba(186, 78, 108, 0.94)
   );
-  border-color: rgba(246, 207, 131, 0.36);
+  border-color: rgba(255, 232, 184, 0.45);
   color: var(--warm-ivory);
 }
 
 .mm-btn-primary:hover:not(:disabled) {
   background: linear-gradient(
     135deg,
-    rgba(255, 56, 85, 0.92),
-    rgba(182, 20, 49, 0.95)
+    rgba(243, 148, 167, 0.95),
+    rgba(212, 92, 120, 0.96)
   );
-  border-color: var(--champagne);
+  border-color: var(--champagne-light);
 }
 
 .mm-btn-gold {
   background: linear-gradient(
     135deg,
-    rgba(246, 207, 131, 0.2),
-    rgba(201, 24, 54, 0.18)
+    rgba(246, 213, 142, 0.24),
+    rgba(228, 109, 133, 0.2)
   );
-  border-color: rgba(246, 207, 131, 0.42);
+  border-color: rgba(246, 213, 142, 0.48);
   color: var(--champagne-light);
 }
 
 .mm-btn-gold:hover:not(:disabled) {
   background: linear-gradient(
     135deg,
-    rgba(246, 207, 131, 0.3),
-    rgba(201, 24, 54, 0.24)
+    rgba(246, 213, 142, 0.34),
+    rgba(228, 109, 133, 0.26)
   );
   border-color: var(--champagne-light);
 }
@@ -179,8 +189,8 @@
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 241, 214, 0.1);
-  background: rgba(16, 14, 24, 0.62);
+  border: 1px solid rgba(255, 244, 224, 0.16);
+  background: rgba(34, 28, 54, 0.56);
   color: var(--text-secondary);
   cursor: pointer;
   backdrop-filter: blur(12px);
@@ -194,21 +204,21 @@
 .mm-icon-btn:hover {
   color: var(--champagne-light);
   border-color: var(--mm-border-strong);
-  background: rgba(246, 207, 131, 0.12);
+  background: rgba(246, 213, 142, 0.16);
 }
 
 .mm-icon-btn[data-active="true"] {
   color: var(--champagne-light);
-  border-color: rgba(246, 207, 131, 0.45);
-  background: rgba(201, 24, 54, 0.24);
+  border-color: rgba(246, 213, 142, 0.55);
+  background: rgba(228, 109, 133, 0.28);
 }
 
 .mm-input,
 .mm-select {
   width: 100%;
   border-radius: var(--mm-radius-sm);
-  border: 1px solid rgba(255, 241, 214, 0.12);
-  background: rgba(10, 9, 16, 0.72);
+  border: 1px solid rgba(255, 244, 224, 0.16);
+  background: rgba(20, 18, 36, 0.68);
   color: var(--text-primary);
   padding: 0.5rem 0.75rem;
   font-size: 0.85rem;
@@ -224,22 +234,22 @@
 
 .mm-input:focus,
 .mm-select:focus {
-  border-color: rgba(246, 207, 131, 0.5);
-  background: rgba(14, 12, 22, 0.88);
+  border-color: rgba(246, 213, 142, 0.55);
+  background: rgba(26, 22, 46, 0.85);
 }
 
 .mm-select option {
-  background-color: #100f1a;
+  background-color: #1e1a33;
   color: var(--text-primary);
 }
 
-/* Range slider styled in restrained champagne */
+/* Range slider styled in soft fairy-light champagne */
 .mm-range {
   -webkit-appearance: none;
   appearance: none;
   height: 2px;
   border-radius: 999px;
-  background: rgba(255, 241, 214, 0.18);
+  background: rgba(255, 244, 224, 0.25);
   outline: none;
 }
 
@@ -249,9 +259,9 @@
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: var(--champagne);
-  border: 2px solid var(--space-black);
-  box-shadow: 0 0 12px rgba(246, 207, 131, 0.75);
+  background: var(--champagne-light);
+  border: 2px solid #242146;
+  box-shadow: 0 0 12px rgba(255, 232, 184, 0.85);
   cursor: pointer;
 }
 
@@ -259,13 +269,12 @@
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: var(--champagne);
-  border: 2px solid var(--space-black);
-  box-shadow: 0 0 12px rgba(246, 207, 131, 0.75);
+  background: var(--champagne-light);
+  border: 2px solid #242146;
+  box-shadow: 0 0 12px rgba(255, 232, 184, 0.85);
   cursor: pointer;
 }
 
-/* Subtle custom scrollbars */
 .mm-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -274,14 +283,13 @@
   background: transparent;
 }
 .mm-scroll::-webkit-scrollbar-thumb {
-  background: rgba(246, 207, 131, 0.2);
+  background: rgba(246, 213, 142, 0.28);
   border-radius: 999px;
 }
 .mm-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(246, 207, 131, 0.38);
+  background: rgba(246, 213, 142, 0.45);
 }
 
-/* Safe area helper for mobile bottom sheet/nav */
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

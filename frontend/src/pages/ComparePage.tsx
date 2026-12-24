@@ -220,7 +220,7 @@ export default function ComparePage({
             </div>
 
             {/* Difference strip */}
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[rgba(246,207,131,0.16)] bg-[rgba(201,24,54,0.1)] px-3 py-2 text-center text-[11px]">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-[rgba(246,213,142,0.22)] bg-[linear-gradient(135deg,rgba(228,109,133,0.18),rgba(78,161,146,0.14))] px-3 py-2 text-center text-[11px]">
               <div>
                 <div className="text-[9px] uppercase tracking-wider text-[var(--text-secondary)]">
                   Temp Δ (A−B)
@@ -288,28 +288,28 @@ export default function ComparePage({
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "rgba(16,16,26,0.92)",
-                      border: "1px solid rgba(246,207,131,0.28)",
+                      backgroundColor: "rgba(28,24,48,0.94)",
+                      border: "1px solid rgba(246,213,142,0.32)",
                       borderRadius: 12,
                       fontSize: 11,
-                      color: "#FFF8EB",
+                      color: "#FFF8EE",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line
                     type="monotone"
                     dataKey={cityA.city}
-                    stroke="#F6CF83"
+                    stroke="#F6D58E"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: "#F6CF83" }}
+                    dot={{ r: 3, fill: "#FFE8B8" }}
                     connectNulls={false}
                   />
                   <Line
                     type="monotone"
                     dataKey={cityB.city}
-                    stroke="#FF4567"
+                    stroke="#F394A7"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: "#FF4567" }}
+                    dot={{ r: 3, fill: "#F394A7" }}
                     connectNulls={false}
                   />
                 </LineChart>
