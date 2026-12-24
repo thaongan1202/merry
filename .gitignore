@@ -26,3 +26,7 @@ dist/
 coverage/
 htmlcov/
 .vercel/
+references/
+scratch/
+*.mov
+*.mp4
