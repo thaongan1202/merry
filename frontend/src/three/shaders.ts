@@ -247,6 +247,7 @@ export const SNOW_GLOBE_GLASS_VERTEX = /* glsl */ `
 
 export const SNOW_GLOBE_GLASS_FRAGMENT = /* glsl */ `
   uniform float uReveal;
+  uniform float uHeroGloss;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying vec3 vWorldNormal;
@@ -256,26 +257,44 @@ export const SNOW_GLOBE_GLASS_FRAGMENT = /* glsl */ `
     vec3 V = normalize(vViewPos);
     float ndv = max(dot(N, V), 0.0);
 
-    // Delicate crystal glass rim
-    float rim = pow(1.0 - ndv, 3.2);
+    // Delicate crystal glass rim + subtle icy blue-lavender toy globe edge tint
+    float rim = pow(1.0 - ndv, 2.8);
     float outerLip = smoothstep(0.0, 0.14, 1.0 - ndv);
+    float bodyTint = pow(1.0 - ndv, 1.6) * 0.24 * uHeroGloss;
 
-    // Upper-left glossy curved snow-globe reflection arc
-    vec3 L1 = normalize(vec3(-0.55, 0.62, 0.56));
+    // Iconic glossy upper-left curved snow-globe window reflection + tiny secondary dot
+    vec3 L1 = normalize(vec3(-0.56, 0.56, 0.61));
     vec3 H1 = normalize(L1 + V);
-    float specMain = pow(max(dot(N, H1), 0.0), 22.0);
-    float specSoft = pow(max(dot(N, H1), 0.0), 6.0) * 0.16;
+    float specSoft = pow(max(dot(N, H1), 0.0), 7.0) * (0.14 + 0.14 * uHeroGloss);
+    float specCrisp = smoothstep(0.955, 0.985, dot(N, normalize(vec3(-0.62, 0.42, 0.66)))) * (0.35 + 0.62 * uHeroGloss);
+    float specDot = smoothstep(0.982, 0.994, dot(N, normalize(vec3(-0.74, 0.18, 0.65)))) * 0.72 * uHeroGloss;
 
-    // Subtle secondary lower-right twilight bounce
-    vec3 L2 = normalize(vec3(0.5, -0.68, 0.52));
-    float bounce = pow(max(dot(N, L2), 0.0), 4.0) * 0.12;
+    // Subtle upper-right gentle cool fill arc & soft lower-right lavender bounce
+    vec3 L2 = normalize(vec3(0.54, -0.62, 0.56));
+    float bounce = pow(max(dot(N, L2), 0.0), 3.6) * (0.12 + 0.16 * uHeroGloss);
+    float topSheen = smoothstep(0.55, 0.95, N.y) * rim * 0.35 * uHeroGloss;
 
-    vec3 rimCol = vec3(0.92, 0.95, 1.0);
-    vec3 bounceCol = vec3(0.95, 0.68, 0.78);
-    vec3 col = rimCol * (rim * 0.42 + specMain * 0.52 + specSoft) + bounceCol * bounce;
+    vec3 rimCol = mix(vec3(0.92, 0.95, 1.0), vec3(0.84, 0.91, 1.0), uHeroGloss);
+    vec3 tintCol = vec3(0.58, 0.68, 1.0);
+    vec3 bounceCol = mix(vec3(0.95, 0.7, 0.82), vec3(0.88, 0.78, 1.0), uHeroGloss);
 
-    float alpha = (rim * 0.26 * outerLip + specMain * 0.38 + specSoft * 0.48 + bounce * 0.38) * uReveal;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.4));
+    vec3 col =
+      tintCol * bodyTint +
+      rimCol * (rim * (0.28 + 0.28 * uHeroGloss) + specSoft + topSheen) +
+      vec3(1.0) * (specCrisp + specDot) +
+      bounceCol * bounce;
+
+    float alpha = (
+      bodyTint * 0.85 +
+      rim * (0.24 + 0.3 * uHeroGloss) * outerLip +
+      specSoft * 0.55 +
+      specCrisp * 0.85 +
+      specDot * 0.78 +
+      bounce * 0.42 +
+      topSheen * 0.5
+    ) * uReveal;
+
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
   }
 `;
 

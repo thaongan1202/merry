@@ -350,6 +350,59 @@ class ChristmasSoundscape {
     }
     return false;
   }
+
+  /** Delicate sleigh-bell sparkle chime triggered when shaking the snow globe (only when unmuted). */
+  public playSleighChime(): void {
+    if (!this.playing || !this.ensureContext() || !this.ctx) return;
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    const now = this.ctx.currentTime;
+    const notes = [1046.5, 1318.5, 1567.98]; // C6, E6, G6 sparkle triad
+    notes.forEach((freq, i) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.055);
+      const peak = Math.max(0.001, this.volume * 0.14);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.055);
+      gain.gain.exponentialRampToValueAtTime(peak, now + i * 0.055 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.55);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + i * 0.055);
+      osc.stop(now + i * 0.055 + 0.6);
+    });
+  }
+
+  /** Subtle crystal tink / soft sparkle burst for the snow-globe crack & shatter Easter egg. */
+  public playGlassEffect(kind: "crack" | "shatter"): void {
+    if (!this.playing || !this.ensureContext() || !this.ctx) return;
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    const now = this.ctx.currentTime;
+    const freqs =
+      kind === "crack" ? [2349, 2960] : [1975, 2489, 3136, 1568, 2793];
+    freqs.forEach((freq, i) => {
+      if (!this.ctx) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      const t0 = now + i * (kind === "crack" ? 0.03 : 0.035);
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t0 + 0.28);
+      const peak = Math.max(0.001, this.volume * 0.11);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.34);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.38);
+    });
+  }
 }
 
 export const soundscape = new ChristmasSoundscape();

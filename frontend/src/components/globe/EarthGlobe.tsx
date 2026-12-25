@@ -24,6 +24,7 @@ export interface EarthGlobeHandle {
   resetView: () => void;
   triggerCelebration: (lat: number, lng: number) => void;
   setReveal: (progress: number) => void;
+  triggerShake: (heavy?: boolean) => void;
 }
 
 interface EarthGlobeProps {
@@ -40,6 +41,8 @@ interface EarthGlobeProps {
   revealInitially?: boolean;
   onSelectCity: (cityId: string) => void;
   onEnterSnowGlobe?: () => void;
+  onShakeSnowGlobe?: (nextCrackLevel: 0 | 1 | 2 | 3) => void;
+  onShatterSnowGlobe?: () => void;
   onFpsSample?: (fps: number) => void;
 }
 
@@ -73,6 +76,8 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
       revealInitially = false,
       onSelectCity,
       onEnterSnowGlobe,
+      onShakeSnowGlobe,
+      onShatterSnowGlobe,
       onFpsSample,
     },
     ref,
@@ -81,12 +86,16 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
     const engineRef = useRef<ChristmasEarthEngine | null>(null);
     const onSelectRef = useRef(onSelectCity);
     const onEnterHeroRef = useRef(onEnterSnowGlobe);
+    const onShakeRef = useRef(onShakeSnowGlobe);
+    const onShatterRef = useRef(onShatterSnowGlobe);
     const onFpsRef = useRef(onFpsSample);
     const [hovered, setHovered] = useState<HoveredMarkerScreen | null>(null);
     const [webglOk, setWebglOk] = useState<boolean>(() => detectWebGL());
 
     onSelectRef.current = onSelectCity;
     onEnterHeroRef.current = onEnterSnowGlobe;
+    onShakeRef.current = onShakeSnowGlobe;
+    onShatterRef.current = onShatterSnowGlobe;
     onFpsRef.current = onFpsSample;
 
     // Initialize / rebuild engine only when quality preset changes
@@ -102,6 +111,8 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
             onSelectCity: (cid) => onSelectRef.current(cid),
             onHoverCity: (info) => setHovered(info),
             onEnterSnowGlobe: () => onEnterHeroRef.current?.(),
+            onShakeSnowGlobe: (lvl) => onShakeRef.current?.(lvl),
+            onShatterSnowGlobe: () => onShatterRef.current?.(),
             onFpsSample: (fps) => onFpsRef.current?.(fps),
           },
           {
@@ -167,6 +178,7 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
         triggerCelebration: (lat, lng) =>
           engineRef.current?.triggerCelebration(lat, lng),
         setReveal: (progress) => engineRef.current?.setReveal(progress),
+        triggerShake: (heavy) => engineRef.current?.triggerShake(heavy),
       }),
       [],
     );
@@ -216,7 +228,7 @@ const EarthGlobe = forwardRef<EarthGlobeHandle, EarthGlobeProps>(
 
     return (
       <div
-        className="fixed inset-0 z-0"
+        className="fixed inset-0 z-[1]"
         role="img"
         aria-label="Interactive 3D Christmas Earth displaying real-world city weather"
       >

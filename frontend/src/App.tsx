@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Sparkles,
   Thermometer,
+  X,
 } from "lucide-react";
 import {
   lazy,
@@ -58,6 +59,11 @@ import {
   getCurrentlyCelebratingKeys,
   type CelebrationEvent,
 } from "./utils/celebration";
+import {
+  buildShakeDeck,
+  type ShakeDiscovery,
+  type SkyMood,
+} from "./utils/shakeDiscovery";
 import {
   formatPercent,
   formatSnowfall,
@@ -128,11 +134,20 @@ export default function App() {
     () => loadAudioPref().volume,
   );
 
-  // Opening interactive 3D Snow Globe hero state (click globe to zoom inside!)
+  // Opening interactive 3D Snow Globe hero state (shake for surprises, click to zoom inside!)
   const [isSnowGlobeHero, setIsSnowGlobeHero] = useState(true);
   const [expandedSceneCityId, setExpandedSceneCityId] = useState<string | null>(
     null,
   );
+  const [skyMood, setSkyMood] = useState<SkyMood>("twilight");
+  const [crackLevel, setCrackLevel] = useState<0 | 1 | 2 | 3>(0);
+  const [activeDiscovery, setActiveDiscovery] = useState<ShakeDiscovery | null>(
+    null,
+  );
+  const [sealAnimKey, setSealAnimKey] = useState(0);
+  const [motionEnabled, setMotionEnabled] = useState(false);
+  const shakeIdxRef = useRef(0);
+  const lastMotionShakeRef = useRef(0);
 
   // Celebration engine state
   const seenCelebrationsRef = useRef<Set<string> | null>(null);
@@ -496,15 +511,110 @@ export default function App() {
 
   const handleEnterSnowGlobe = useCallback(() => {
     setIsSnowGlobeHero(false);
+    setActiveDiscovery(null);
   }, []);
 
   const handleReturnToSnowGlobe = useCallback(() => {
     setExpandedSceneCityId(null);
     setSelectedCityId(null);
     setSettingsOpen(false);
+    setCrackLevel(0);
+    setActiveDiscovery(null);
+    setSkyMood("twilight");
     setRoute("explore");
     setIsSnowGlobeHero(true);
   }, []);
+
+  const shakeDeck = useMemo(
+    () => (dataset ? buildShakeDeck(dataset) : []),
+    [dataset],
+  );
+
+  const handleShakeSnowGlobe = useCallback(
+    (nextCrack: 0 | 1 | 2 | 3) => {
+      setCrackLevel(nextCrack);
+      if (nextCrack === 3) {
+        soundscape.playGlassEffect("shatter");
+        navigator.vibrate?.([40, 25, 70]);
+        return;
+      }
+      if (nextCrack >= 1) {
+        soundscape.playGlassEffect("crack");
+        navigator.vibrate?.(35);
+      } else {
+        soundscape.playSleighChime();
+        navigator.vibrate?.(20);
+      }
+      if (shakeDeck.length === 0) return;
+      const item = shakeDeck[shakeIdxRef.current % shakeDeck.length];
+      shakeIdxRef.current += 1;
+      setActiveDiscovery(item);
+      setSkyMood(item.skyMood);
+      setSealAnimKey((k) => k + 1);
+      globeRef.current?.focusLatLng(
+        item.city.latitude,
+        item.city.longitude,
+        5.4,
+        0,
+      );
+    },
+    [shakeDeck],
+  );
+
+  const handleShatterSnowGlobe = useCallback(() => {
+    window.setTimeout(() => {
+      setIsSnowGlobeHero(false);
+      setActiveDiscovery(null);
+      setCrackLevel(0);
+      setCelebrationToast({
+        id: `shatter-${Date.now()}`,
+        year: new Date().getUTCFullYear(),
+        cities: [],
+        title: "Oops, shattered the glass!",
+        subtitle:
+          "Welcome right inside all 245 cities. Tap the gift icon anytime to rebuild the globe.",
+      });
+      window.setTimeout(
+        () => setCelebrationToast(null),
+        CELEBRATION_VISUAL.toastDurationMs,
+      );
+    }, 340);
+  }, []);
+
+  const handleToggleMotion = useCallback(async () => {
+    if (motionEnabled) {
+      setMotionEnabled(false);
+      return;
+    }
+    try {
+      const DME = window.DeviceMotionEvent as unknown as {
+        requestPermission?: () => Promise<"granted" | "denied">;
+      };
+      if (typeof DME?.requestPermission === "function") {
+        const res = await DME.requestPermission();
+        if (res !== "granted") return;
+      }
+      setMotionEnabled(true);
+    } catch {
+      // DeviceMotion unavailable or denied
+    }
+  }, [motionEnabled]);
+
+  useEffect(() => {
+    if (!motionEnabled || !isSnowGlobeHero) return;
+    const onMotion = (e: DeviceMotionEvent) => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x ?? 0, acc.y ?? 0, acc.z ?? 0);
+      const now = Date.now();
+      if (mag > 21 && now - lastMotionShakeRef.current > 900) {
+        lastMotionShakeRef.current = now;
+        globeRef.current?.triggerShake(mag > 28);
+      }
+    };
+    window.addEventListener("devicemotion", onMotion);
+    return () => window.removeEventListener("devicemotion", onMotion);
+  }, [motionEnabled, isSnowGlobeHero]);
 
   const handleStepSceneCity = useCallback(
     (delta: 1 | -1) => {
@@ -572,6 +682,36 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden text-[var(--text-primary)]">
+      {/* Silky GPU-composited sky mood cross-fade layers (above body background, below globe) */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 mm-sky-hero transition-opacity duration-1000 ${
+          isSnowGlobeHero && skyMood === "twilight"
+            ? "opacity-100"
+            : "opacity-0"
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 mm-sky-aurora transition-opacity duration-1000 ${
+          isSnowGlobeHero && skyMood === "aurora" ? "opacity-100" : "opacity-0"
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 mm-sky-tropical transition-opacity duration-1000 ${
+          isSnowGlobeHero && skyMood === "tropical"
+            ? "opacity-100"
+            : "opacity-0"
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 mm-sky-explore transition-opacity duration-1000 ${
+          !isSnowGlobeHero ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
       {/* Persistent full-viewport 3D Christmas Earth */}
       {!loading && !error && dataset && (
         <EarthGlobe
@@ -591,6 +731,8 @@ export default function App() {
             handleSelectCity(cid, route !== "time-machine");
           }}
           onEnterSnowGlobe={handleEnterSnowGlobe}
+          onShakeSnowGlobe={handleShakeSnowGlobe}
+          onShatterSnowGlobe={handleShatterSnowGlobe}
           onFpsSample={setFps}
         />
       )}
@@ -642,34 +784,211 @@ export default function App() {
         </div>
       )}
 
-      {/* Interactive 3D Snow Globe Hero overlay (click the glass globe to step inside!) */}
+      {/* Interactive 3D Snow Globe Hero overlay — joyful storybook style */}
       {!loading && !error && dataset && isSnowGlobeHero && (
         <div
           role="region"
           aria-label="MerryMetrics interactive snow globe entrance"
-          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-between py-6 px-4 sm:py-8"
+          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-between py-6 px-5 sm:py-7 sm:px-8"
         >
+          {/* Minimal centered wordmark */}
           <div className="text-center mm-fade-up">
-            <h1 className="font-display text-4xl font-semibold tracking-[0.04em] text-[var(--warm-ivory)] drop-shadow-[0_2px_18px_rgba(12,10,28,0.8)] sm:text-6xl">
+            <h1 className="font-display text-4xl font-semibold italic tracking-[0.02em] text-white drop-shadow-[0_2px_16px_rgba(32,26,82,0.45)] sm:text-5xl">
               MerryMetrics
             </h1>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.28em] text-[var(--champagne-light)]/90 sm:text-xs">
-              Explore Christmas Through Data
-            </p>
           </div>
 
-          <div className="pointer-events-auto flex flex-col items-center gap-2.5 mm-fade-up">
+          {/* Cute scalloped "25. Dec" sticker seal pinned cleanly to upper-right glass rim */}
+          <div
+            className="pointer-events-none fixed left-1/2 top-1/2"
+            style={{
+              transform:
+                "translate(min(148px, 26vw), calc(-1 * min(215px, 25vh)))",
+            }}
+          >
+            <button
+              key={sealAnimKey}
+              type="button"
+              onClick={handleEnterSnowGlobe}
+              aria-label="25 December — click to enter the snow globe"
+              className={`pointer-events-auto relative flex h-16 w-16 items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-110 sm:h-20 sm:w-20 ${
+                sealAnimKey > 0 ? "mm-seal-flip" : "rotate-12"
+              }`}
+            >
+              <svg
+                viewBox="0 0 100 100"
+                className="absolute inset-0 h-full w-full drop-shadow-[0_6px_14px_rgba(24,20,72,0.38)]"
+                aria-hidden="true"
+              >
+                <path
+                  d="M50 3 L58 10 L69 7 L74 17 L85 18 L86 29 L96 35 L92 46 L99 55 L91 63 L93 74 L83 79 L80 90 L69 90 L61 98 L50 93 L39 98 L31 90 L20 90 L17 79 L7 74 L9 63 L1 55 L8 46 L4 35 L14 29 L15 18 L26 17 L31 7 L42 10 Z"
+                  fill={
+                    skyMood === "aurora"
+                      ? "#0F5E63"
+                      : skyMood === "tropical"
+                        ? "#B83B5E"
+                        : "#1D3E8F"
+                  }
+                  stroke="#FFFFFF"
+                  strokeWidth="2.5"
+                />
+              </svg>
+              <span className="relative z-10 flex flex-col items-center leading-none text-white">
+                <span className="text-lg font-extrabold tabular-nums sm:text-2xl">
+                  25.
+                </span>
+                <span className="text-[10px] font-semibold tracking-wide sm:text-[11px]">
+                  Dec
+                </span>
+                {activeDiscovery && (
+                  <span className="mt-0.5 text-[8px] font-bold tabular-nums text-white/85">
+                    {activeDiscovery.year}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
+
+          {/* Compact floating surprise discovery card revealed when shaking */}
+          {activeDiscovery && (
+            <div className="pointer-events-auto mm-glass mm-fade-up fixed left-4 bottom-28 z-30 w-[268px] p-3.5 text-left sm:left-8 sm:bottom-16 sm:w-[292px]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-[9px] uppercase tracking-[0.18em] text-[var(--champagne)]">
+                    {activeDiscovery.highlightTag} · {activeDiscovery.year}
+                  </div>
+                  <div className="font-display text-2xl font-semibold leading-tight text-[var(--warm-ivory)]">
+                    {activeDiscovery.city.city}
+                  </div>
+                  <div className="text-[10px] text-[var(--text-secondary)]">
+                    {activeDiscovery.city.country}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveDiscovery(null)}
+                  aria-label="Dismiss discovery"
+                  className="text-[var(--text-secondary)] hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="mt-2.5 flex items-baseline justify-between gap-2 border-t border-white/10 pt-2 text-[11px] tabular-nums">
+                <span className="text-lg font-semibold text-[var(--champagne-light)]">
+                  {formatTemp(activeDiscovery.current?.temperature)}
+                </span>
+                <span className="text-[var(--text-secondary)]">
+                  Dec 25 avg{" "}
+                  <strong className="text-[var(--warm-ivory)]">
+                    {formatTemp(activeDiscovery.histStat?.mean_christmas_temp)}
+                  </strong>{" "}
+                  · Snow{" "}
+                  <strong className="text-[var(--snow-white)]">
+                    {formatPercent(
+                      activeDiscovery.histStat?.snowfall_frequency,
+                      0,
+                    )}
+                  </strong>
+                </span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-[10px] text-[var(--text-secondary)]">
+                  {activeDiscovery.year}: {activeDiscovery.yearSnowCount}/
+                  {dataset.cities.length} snowed
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cid = activeDiscovery.city.city_id;
+                    setIsSnowGlobeHero(false);
+                    setActiveDiscovery(null);
+                    setSelectedCityId(cid);
+                    setExpandedSceneCityId(cid);
+                  }}
+                  className="rounded-full border border-[rgba(246,213,142,0.45)] bg-[rgba(246,213,142,0.16)] px-2.5 py-1 text-[10px] font-medium text-[var(--champagne-light)] cursor-pointer hover:bg-[rgba(246,213,142,0.28)]"
+                >
+                  View scene
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Subtle crack hint when the visitor shakes vigorously */}
+          {crackLevel >= 1 && crackLevel <= 2 && (
+            <div className="fixed left-1/2 bottom-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md mm-fade-up sm:bottom-16">
+              {crackLevel === 1
+                ? "Ooh, a tiny crack! Shake again for another surprise…"
+                : "One more big shake to shatter the glass!"}
+            </div>
+          )}
+
+          {/* Bottom quiet whisper bar matching storybook snow-globe aesthetic */}
+          <div className="relative flex w-full flex-col items-center gap-3 mm-fade-up sm:flex-row sm:items-end sm:justify-between">
+            <span className="hidden sm:inline text-[11px] font-medium text-white/75">
+              MerryMetrics · Open-Meteo
+            </span>
+
             <button
               type="button"
               onClick={handleEnterSnowGlobe}
-              className="mm-btn mm-btn-gold !px-6 !py-2.5 text-sm shadow-[0_12px_34px_rgba(10,8,24,0.55)] backdrop-blur-xl"
+              className="pointer-events-auto flex flex-col items-center gap-0.5 text-center cursor-pointer transition-opacity hover:opacity-100 opacity-90 sm:absolute sm:left-1/2 sm:-translate-x-1/2"
             >
-              <Sparkles className="h-4 w-4 text-[var(--champagne-light)]" />
-              Click snow globe to explore
+              <span className="text-xs font-medium text-white/85 drop-shadow-[0_1px_6px_rgba(24,20,72,0.45)]">
+                MerryMetrics · 245 Cities Worldwide
+              </span>
+              <span className="text-[11px] text-white/70 underline decoration-white/35 underline-offset-4">
+                Drag to shake · Click the snow globe to explore
+              </span>
             </button>
-            <span className="text-[10px] tracking-wide text-[var(--text-secondary)]/85 drop-shadow-[0_1px_6px_rgba(12,10,28,0.9)]">
-              245 cities · Tap the glass globe or press to zoom in
-            </span>
+
+            <div className="pointer-events-auto flex items-center gap-2 sm:ml-auto">
+              <button
+                type="button"
+                onClick={() => globeRef.current?.triggerShake(crackLevel >= 2)}
+                className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md cursor-pointer transition-all hover:bg-white/25 active:scale-95"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[var(--champagne-light)]" />
+                Shake
+              </button>
+
+              {typeof window !== "undefined" &&
+                "DeviceMotionEvent" in window && (
+                  <button
+                    type="button"
+                    onClick={handleToggleMotion}
+                    aria-pressed={motionEnabled}
+                    className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md cursor-pointer transition-colors ${
+                      motionEnabled
+                        ? "border-[var(--champagne)] bg-[rgba(246,213,142,0.22)] text-white"
+                        : "border-white/20 bg-white/10 text-white/80 hover:bg-white/20"
+                    }`}
+                    title="Enable phone shake detection"
+                  >
+                    Motion
+                  </button>
+                )}
+
+              <button
+                type="button"
+                onClick={handleToggleMusic}
+                aria-label={audioEnabled ? "Mute sound" : "Enable sound"}
+                className="flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-medium text-white/90 backdrop-blur-md cursor-pointer transition-colors hover:bg-white/20"
+              >
+                <span>Sound</span>
+                <span
+                  aria-hidden="true"
+                  className={`relative inline-flex h-4 w-7 items-center rounded-full border border-white/50 transition-colors ${
+                    audioEnabled ? "bg-white/40" : "bg-transparent"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-2.5 w-2.5 rounded-full bg-white transition-transform ${
+                      audioEnabled ? "translate-x-3.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       )}

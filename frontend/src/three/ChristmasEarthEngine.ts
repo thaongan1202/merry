@@ -16,6 +16,7 @@ import {
   latLngToVector3,
   slerpDirection,
 } from "./geoMath";
+import { createGlassEffects, type GlassEffectsBundle } from "./glassShatter";
 import {
   createSnowGlobePedestal,
   type SnowGlobePedestalBundle,
@@ -100,6 +101,8 @@ export interface EngineCallbacks {
   onSelectCity: (cityId: string) => void;
   onHoverCity: (info: HoveredMarkerScreen | null) => void;
   onEnterSnowGlobe?: () => void;
+  onShakeSnowGlobe?: (nextCrackLevel: 0 | 1 | 2 | 3) => void;
+  onShatterSnowGlobe?: () => void;
   onFpsSample?: (fps: number) => void;
 }
 
@@ -133,10 +136,25 @@ export class ChristmasEarthEngine {
   private orbitalLineMat: THREE.LineBasicMaterial;
   private columnMat: THREE.ShaderMaterial;
   private pedestal: SnowGlobePedestalBundle;
+  private glassEffects: GlassEffectsBundle;
+  private glassMesh: THREE.Mesh;
   private snowGlobeHero = false;
   private pedestalOpacity = 0;
   private lookAtY = 0;
   private targetLookAtY = 0;
+
+  // Interactive Snow Globe Shake physics (zero React rerenders per frame!)
+  private shakePos = new THREE.Vector2(0, 0);
+  private shakeVel = new THREE.Vector2(0, 0);
+  private shakeOffsetWorld = new THREE.Vector3(0, 0, 0);
+  private shakeBurstTimer = 0;
+  private shakeEnergy = 0;
+  private shakeCooldownUntil = 0;
+  private shakeDragDirX = 0;
+  private crackLevel: 0 | 1 | 2 = 0;
+  private isShakingGlobe = false;
+  private camRightTmp = new THREE.Vector3();
+  private camUpTmp = new THREE.Vector3();
 
   private markerMeshes: THREE.Mesh[] = [];
   private markerSprites: THREE.Sprite[] = [];
@@ -212,7 +230,7 @@ export class ChristmasEarthEngine {
     this.autoRotate = options.autoRotate ?? !options.reducedMotion;
     this.snowGlobeHero = Boolean(options.snowGlobeHero);
     this.pedestalOpacity = this.snowGlobeHero ? 1.0 : 0.0;
-    this.lookAtY = this.snowGlobeHero ? -0.28 : 0.0;
+    this.lookAtY = this.snowGlobeHero ? -0.24 : 0.0;
     this.targetLookAtY = this.lookAtY;
     this.revealProgress =
       options.revealInitially && !options.reducedMotion ? 0.08 : 1.0;
@@ -411,9 +429,11 @@ export class ChristmasEarthEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uReveal: { value: this.revealProgress },
+        uHeroGloss: { value: this.snowGlobeHero ? 1.0 : 0.0 },
       },
     });
-    this.globeGroup.add(new THREE.Mesh(glassGeo, this.glassMat));
+    this.glassMesh = new THREE.Mesh(glassGeo, this.glassMat);
+    this.globeGroup.add(this.glassMesh);
 
     // 7. Soft BackSide Fresnel atmospheric halo (moonlight-pearl & warm champagne mist)
     const haloGeo = new THREE.SphereGeometry(GLOBE_VISUAL.haloRadius, 48, 32);
@@ -475,6 +495,10 @@ export class ChristmasEarthEngine {
     this.pedestal = createSnowGlobePedestal(GLOBE_VISUAL.glassRadius);
     this.pedestal.setOpacity(this.pedestalOpacity);
     this.scene.add(this.pedestal.group);
+
+    // 10. Crystalline glass crack overlay + exploding shatter shards
+    this.glassEffects = createGlassEffects(GLOBE_VISUAL.glassRadius);
+    this.scene.add(this.glassEffects.group);
 
     // Event bindings
     this.bindEvents();
@@ -667,17 +691,15 @@ export class ChristmasEarthEngine {
 
   private computeHeroDistance(aspect: number): number {
     if (aspect < 0.85) {
-      return (
-        5.05 * Math.min(1.62, Math.max(1.0, 0.82 / Math.max(0.42, aspect)))
-      );
+      return 5.0 * Math.min(1.58, Math.max(1.0, 0.82 / Math.max(0.42, aspect)));
     }
-    return 5.95;
+    return 5.4;
   }
 
   public setSnowGlobeHero(enabled: boolean): void {
     if (this.snowGlobeHero === enabled) return;
     this.snowGlobeHero = enabled;
-    this.targetLookAtY = enabled ? -0.28 : 0.0;
+    this.targetLookAtY = enabled ? -0.24 : 0.0;
     const startDir = this.camDir.clone().normalize();
     const endDist = enabled
       ? this.computeHeroDistance(this.camera.aspect)
@@ -694,6 +716,17 @@ export class ChristmasEarthEngine {
 
     if (enabled) {
       this.autoRotate = !this.reducedMotion;
+      // Reassemble a fresh pristine snow globe when returning to hero
+      this.crackLevel = 0;
+      this.shakeEnergy = 0;
+      this.shakePos.set(0, 0);
+      this.shakeVel.set(0, 0);
+      this.glassMesh.visible = true;
+      this.glassEffects.reset();
+    } else {
+      this.shakePos.set(0, 0);
+      this.shakeVel.set(0, 0);
+      this.shakeBurstTimer = 0;
     }
 
     if (this.reducedMotion) {
@@ -1138,12 +1171,69 @@ export class ChristmasEarthEngine {
     }
   }
 
+  public triggerShake(heavy = false): void {
+    if (!this.snowGlobeHero) return;
+    this.pedestal.addSnowImpulse(
+      (Math.random() - 0.5) * 2.2,
+      1.6,
+      heavy ? 3.2 : 2.2,
+    );
+    if (!this.reducedMotion) {
+      this.shakeBurstTimer = 0.62;
+      this.shakeVel.x += (Math.random() > 0.5 ? 1 : -1) * (heavy ? 5.2 : 3.6);
+      this.shakeVel.y += heavy ? 2.4 : 1.5;
+    }
+    this.commitShakeStep();
+  }
+
+  private commitShakeStep(): void {
+    const now = performance.now();
+    if (now < this.shakeCooldownUntil) return;
+    this.shakeCooldownUntil = now + 520;
+    this.shakeEnergy = 0;
+
+    // Escalate gently: Shake 1 & 2 = surprise discovery, Shake 3 = crack 1,
+    // Shake 4 = crack 2, Shake 5 = glass shatter Easter egg -> Explore!
+    this.shakeCount += 1;
+    if (this.shakeCount >= 5) {
+      this.shakeCount = 0;
+      this.crackLevel = 0;
+      this.glassMesh.visible = false;
+      this.glassEffects.triggerShatter();
+      this.callbacks.onShakeSnowGlobe?.(3);
+      this.callbacks.onShatterSnowGlobe?.();
+      return;
+    }
+    if (this.shakeCount === 3) {
+      this.crackLevel = 1;
+      this.glassEffects.setCrackLevel(1);
+    } else if (this.shakeCount === 4) {
+      this.crackLevel = 2;
+      this.glassEffects.setCrackLevel(2);
+    }
+    this.callbacks.onShakeSnowGlobe?.(this.crackLevel);
+  }
+
+  private shakeCount = 0;
+
   private handlePointerDown = (e: PointerEvent): void => {
     this.isDragging = true;
     this.dragMoved = false;
+    this.isShakingGlobe = false;
+    this.shakeDragDirX = 0;
     this.lastPointer = { x: e.clientX, y: e.clientY };
     this.pointerDownPos = { x: e.clientX, y: e.clientY };
     this.flyAnim = null; // User interaction immediately interrupts fly-to
+    if (this.snowGlobeHero) {
+      this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+      const heroHits = this.raycaster.intersectObjects(
+        this.pedestal.hitMeshes,
+        false,
+      );
+      if (heroHits.length > 0) {
+        this.isShakingGlobe = true;
+      }
+    }
     this.renderer.domElement.setPointerCapture?.(e.pointerId);
   };
 
@@ -1159,11 +1249,45 @@ export class ChristmasEarthEngine {
         Math.hypot(
           e.clientX - this.pointerDownPos.x,
           e.clientY - this.pointerDownPos.y,
-        ) > 4
+        ) > 6
       ) {
         this.dragMoved = true;
       }
       this.lastPointer = { x: e.clientX, y: e.clientY };
+
+      // Physically lift, tilt & shake the entire Snow Globe in Hero mode!
+      if (this.snowGlobeHero && this.isShakingGlobe) {
+        this.shakePos.x = Math.max(
+          -0.55,
+          Math.min(0.55, this.shakePos.x + dx * 0.0045),
+        );
+        this.shakePos.y = Math.max(
+          -0.28,
+          Math.min(0.45, this.shakePos.y - dy * 0.0042),
+        );
+        this.shakeVel.x = dx * 0.06;
+        this.shakeVel.y = -dy * 0.06;
+        const speed = Math.hypot(dx, dy);
+        this.pedestal.addSnowImpulse(
+          dx * 0.032,
+          -dy * 0.032,
+          Math.min(0.65, speed * 0.015),
+        );
+        const dirSign = Math.abs(dx) > 4 ? Math.sign(dx) : 0;
+        const reversed =
+          dirSign !== 0 &&
+          this.shakeDragDirX !== 0 &&
+          dirSign !== this.shakeDragDirX;
+        if (dirSign !== 0) this.shakeDragDirX = dirSign;
+        if (reversed) this.shakeEnergy += 0.48;
+        else this.shakeEnergy += speed * 0.0048;
+
+        if (this.shakeEnergy >= 1.0) {
+          this.commitShakeStep();
+        }
+        this.renderer.domElement.style.cursor = "grabbing";
+        return;
+      }
 
       const sensitivity =
         0.0042 * (this.camDistance / GLOBE_VISUAL.cameraDefaultDistance);
@@ -1185,6 +1309,7 @@ export class ChristmasEarthEngine {
   private handlePointerUp = (e: PointerEvent): void => {
     if (!this.isDragging) return;
     this.isDragging = false;
+    this.isShakingGlobe = false;
     this.renderer.domElement.releasePointerCapture?.(e.pointerId);
     this.renderer.domElement.style.cursor = this.hoveredCityId
       ? "pointer"
@@ -1350,16 +1475,81 @@ export class ChristmasEarthEngine {
       this.camDistance += (this.targetDistance - this.camDistance) * damp;
     }
 
-    // Smoothly fade pedestal & tilt camera center between Hero and Explore states
+    // Smoothly fade pedestal, glass gloss & spring-damped shake physics
     const pedTarget = this.snowGlobeHero ? 1.0 : 0.0;
     this.pedestalOpacity +=
       (pedTarget - this.pedestalOpacity) * Math.min(1, dt * 3.4);
-    this.pedestal.setOpacity(this.pedestalOpacity);
-    this.pedestal.update(this.elapsed, dt, this.camDir);
+
+    if (this.shakeBurstTimer > 0) {
+      this.shakeBurstTimer = Math.max(0, this.shakeBurstTimer - dt);
+      const env = this.shakeBurstTimer / 0.62;
+      const wobble = Math.sin(this.elapsed * 34.0) * env * 0.22;
+      this.shakePos.x = wobble;
+      this.shakePos.y = Math.abs(Math.sin(this.elapsed * 18.0)) * env * 0.1;
+    } else if (!this.isShakingGlobe) {
+      // Silky harmonic spring back to rest center
+      const stiffness = 115;
+      const damping = 12.5;
+      this.shakeVel.x +=
+        (-stiffness * this.shakePos.x - damping * this.shakeVel.x) * dt;
+      this.shakeVel.y +=
+        (-stiffness * this.shakePos.y - damping * this.shakeVel.y) * dt;
+      this.shakePos.x += this.shakeVel.x * dt;
+      this.shakePos.y += this.shakeVel.y * dt;
+      if (
+        Math.abs(this.shakePos.x) < 0.0008 &&
+        Math.abs(this.shakePos.y) < 0.0008 &&
+        this.shakeVel.lengthSq() < 0.0001
+      ) {
+        this.shakePos.set(0, 0);
+        this.shakeVel.set(0, 0);
+      }
+    }
 
     this.lookAtY += (this.targetLookAtY - this.lookAtY) * Math.min(1, dt * 3.8);
     this.camera.position.copy(this.camDir).multiplyScalar(this.camDistance);
     this.camera.lookAt(0, this.lookAtY, 0);
+
+    // Apply physical shake translation + playful tilt cleanly in camera plane
+    this.camera.getWorldDirection(this.camRightTmp);
+    this.camUpTmp.set(0, 1, 0);
+    this.camRightTmp.cross(this.camUpTmp).normalize();
+    this.shakeOffsetWorld
+      .copy(this.camRightTmp)
+      .multiplyScalar(this.shakePos.x)
+      .addScaledVector(this.camUpTmp, this.shakePos.y);
+
+    const tiltZ = -this.shakePos.x * 0.34;
+    const tiltX = this.shakePos.y * 0.18;
+
+    this.globeGroup.position.copy(this.shakeOffsetWorld);
+    this.globeGroup.rotation.z = tiltZ;
+    this.globeGroup.rotation.x = tiltX;
+
+    this.pedestal.setOpacity(this.pedestalOpacity);
+    this.pedestal.group.position.x = this.shakeOffsetWorld.x;
+    this.pedestal.group.position.z = this.shakeOffsetWorld.z;
+    this.pedestal.group.position.y =
+      -(1 - this.pedestalOpacity) * 0.55 + this.shakeOffsetWorld.y;
+    this.pedestal.group.rotation.z = tiltZ;
+    this.pedestal.group.rotation.x = tiltX;
+    this.pedestal.update(this.elapsed, dt, this.camDir);
+
+    this.glassEffects.group.position.copy(this.shakeOffsetWorld);
+    this.glassEffects.group.rotation.z = tiltZ;
+    this.glassEffects.group.rotation.x = tiltX;
+    this.glassEffects.update(dt);
+
+    // Restore smooth glass dome once shatter finishes if ever re-entering
+    if (
+      !this.glassEffects.isShattering() &&
+      !this.snowGlobeHero &&
+      !this.glassMesh.visible
+    ) {
+      this.glassMesh.visible = true;
+    }
+
+    this.glassMat.uniforms.uHeroGloss.value = this.pedestalOpacity;
 
     // Zoom-linked border clarity
     const zoomNorm = Math.max(
@@ -1583,6 +1773,7 @@ export class ChristmasEarthEngine {
     this.orbitalLineMat.dispose();
     this.columnMat.dispose();
     this.pedestal.dispose();
+    this.glassEffects.dispose();
     this.assets.dispose();
 
     this.renderer.dispose();

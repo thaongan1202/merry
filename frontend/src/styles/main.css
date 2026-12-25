@@ -398,6 +398,94 @@
   animation: mm-aurora-sway 12s ease-in-out infinite;
 }
 
+.mm-sky-hero {
+  /* Cheerful periwinkle-blue to dreamy lavender-mauve sky for the Snow Globe Hero */
+  background:
+    radial-gradient(
+      ellipse 88% 58% at 50% 106%,
+      rgba(168, 122, 198, 0.52),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 72% 52% at 22% 10%,
+      rgba(94, 134, 232, 0.58),
+      transparent 66%
+    ),
+    linear-gradient(180deg, #3f63c8 0%, #5f60c2 44%, #8464b6 76%, #9d72b5 100%);
+}
+
+.mm-sky-aurora {
+  /* Northern lights emerald-indigo sky when shaking into cold/Arctic cities */
+  background:
+    radial-gradient(
+      ellipse 75% 42% at 32% 16%,
+      rgba(86, 224, 178, 0.42),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 45% at 72% 24%,
+      rgba(104, 146, 236, 0.48),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 85% 52% at 50% 105%,
+      rgba(116, 86, 178, 0.42),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #163063 0%, #1e3f6e 42%, #3a3f88 76%, #59448a 100%);
+}
+
+.mm-sky-tropical {
+  /* Warm coral-rose-lavender dusk when shaking into sunny/tropical cities */
+  background:
+    radial-gradient(
+      ellipse 80% 52% at 50% 104%,
+      rgba(244, 146, 142, 0.52),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 48% at 20% 14%,
+      rgba(128, 112, 224, 0.55),
+      transparent 66%
+    ),
+    linear-gradient(180deg, #4b55be 0%, #7d58b4 44%, #b5659a 76%, #d98290 100%);
+}
+
+.mm-sky-explore {
+  /* Richer cozy twilight indigo-violet inside the globe for crisp data & particle contrast */
+  background:
+    radial-gradient(
+      ellipse 90% 55% at 50% 108%,
+      rgba(128, 72, 122, 0.52),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 70% 50% at 18% 12%,
+      rgba(68, 86, 168, 0.46),
+      transparent 65%
+    ),
+    linear-gradient(180deg, #1b2556 0%, #2a2a5c 42%, #422f5e 78%, #5b3a66 100%);
+}
+
+@keyframes mm-seal-flip {
+  0% {
+    transform: scale(0.86) rotate(4deg);
+    opacity: 0.6;
+  }
+  60% {
+    transform: scale(1.1) rotate(14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.mm-seal-flip {
+  animation: mm-seal-flip 420ms var(--mm-ease) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-fade-up,
   .mm-scene-zoom-in,
